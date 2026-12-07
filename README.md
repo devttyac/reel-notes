@@ -25,20 +25,24 @@ Built for developers, researchers, and AI coding agents who need portable, struc
 
 ## Above-the-Fold Demo
 
-```console
-$ python3 plugins/media-downloader/scripts/setup.py --check
-$ python3 plugins/sumtube/scripts/setup.py --check
-$ python3 plugins/sumtube/scripts/summarize.py --help
-usage: summarize.py [-h] [--output OUTPUT] [--model MODEL] [--api-key API_KEY]
-                    [--max-chunk-words MAX_CHUNK_WORDS] [--compact]
-                    [--transcript-only] [--language LANGUAGE] [--force]
-                    [--no-obsidian] [--visual]
-                    [url]
-```
-
-Reproducible terminal recording script: [assets/demo.tape](assets/demo.tape) (render locally with `vhs assets/demo.tape`).
+![reel-notes terminal demo showing media-downloader and sumtube CLI interfaces](assets/demo.gif)
 
 > Caption: `media-downloader` fetches and compresses a source video locally, and `sumtube` turns the recording into a timestamped plain-markdown note.
+
+<details>
+<summary>Reproduce this terminal recording locally with Charmbracelet VHS (assets/demo.tape)</summary>
+
+After installing `reel-notes` dependencies and [vhs](https://github.com/charmbracelet/vhs), regenerate [`assets/demo.gif`](assets/demo.gif) from [`assets/demo.tape`](assets/demo.tape):
+
+```bash
+vhs assets/demo.tape
+```
+
+Commands executed:
+1. `python3 plugins/media-downloader/scripts/download.py --help` — `media-downloader` (`0.1.2`) download & compression options
+2. `python3 plugins/sumtube/scripts/summarize.py --help` — `sumtube` (`0.2.0`) transcription, chunking, `--compact`, and `--visual` options
+
+</details>
 
 ---
 
