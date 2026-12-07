@@ -3,21 +3,24 @@
 
 Output assets/demo.gif
 
-Set Shell "zsh"
-Set FontSize 14
+Set Shell "bash"
+Set FontSize 13
 Set Width 960
-Set Height 540
+Set Height 560
 Set Padding 20
 Set Theme "Catppuccin Mocha"
-Set TypingSpeed 40ms
+Set TypingSpeed 35ms
 
-Type "python3 plugins/media-downloader/scripts/setup.py --check"
+Hide
+Type "export PS1='$ '"
 Enter
-Sleep 1.5s
+Type "clear"
+Enter
+Show
 
-Type "python3 plugins/sumtube/scripts/setup.py --check"
+Type "python3 plugins/media-downloader/scripts/download.py --help"
 Enter
-Sleep 1.5s
+Sleep 2s
 
 Type "python3 plugins/sumtube/scripts/summarize.py --help"
 Enter
