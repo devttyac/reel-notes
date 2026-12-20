@@ -1,0 +1,6 @@
+# Runtime dependencies required by tests/pi/run_pi_boundaries.py in the
+# reusable pi-smoke-test CI job (mirrors [project].dependencies in pyproject.toml).
+mcp>=1.26.0
+youtube-transcript-api>=1.2.4
+defusedxml>=0.7.1
+python-dotenv>=1.0.1

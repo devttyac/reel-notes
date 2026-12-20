@@ -49,7 +49,7 @@ import socket
 import subprocess
 import sys
 import tempfile
-from types import ModuleType, SimpleNamespace
+from types import GenericAlias, ModuleType, SimpleNamespace
 import unicodedata
 import urllib.parse
 from xml.sax.saxutils import escape as xml_escape
@@ -193,6 +193,16 @@ def _effect_guard(kind: str):
     return _blocked
 
 
+class _BlockedPopen:
+    """Subscriptable effect guard for subprocess.Popen (Python 3.11/3.12 annotations)."""
+
+    def __init__(self, *_args, **_kwargs) -> None:
+        REC.effects.append("subprocess")
+        raise UnexpectedEffect("blocked outside effect: subprocess")
+
+    __class_getitem__ = classmethod(GenericAlias)
+
+
 def _install_effect_guards() -> None:
     socket.socket.connect = _effect_guard("network connect")  # type: ignore[method-assign]
     socket.socket.connect_ex = _effect_guard("network connect")  # type: ignore[method-assign]
@@ -200,7 +210,7 @@ def _install_effect_guards() -> None:
     socket.getaddrinfo = _effect_guard("name lookup")
     socket.gethostbyname = _effect_guard("name lookup")
     subprocess.run = _effect_guard("subprocess")
-    subprocess.Popen = _effect_guard("subprocess")  # type: ignore[misc,assignment]
+    subprocess.Popen = _BlockedPopen  # type: ignore[misc,assignment]
     subprocess.check_output = _effect_guard("subprocess")
     os.system = _effect_guard("subprocess")
 

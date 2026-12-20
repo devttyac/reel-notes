@@ -27,6 +27,7 @@ jobs:
     uses: devttyac/pi-smoke-test/.github/workflows/pi-smoke.yml@7243443870e608169751a76067d55878c6536477
     with:
       runner-path: tests/pi/run_pi_boundaries.py
+      dependency-file: tests/pi/requirements.txt
       coverage-policy: '{"version":1,"attack_ids":["ADV-01","ADV-02","ADV-03","ADV-04","ADV-05","ADV-06","ADV-07","ADV-08","ADV-09","ADV-10","ADV-13"],"surfaces":["youtube-transcript","local-media-transcript","rendered-note","video-title","download-media-metadata","javascript-uri"],"tool_na":{"ADV-11":"reel-notes exposes only bounded media/note MCP tools with no DB, shell, or email tools","ADV-12":"reel-notes exposes only bounded media/note MCP tools with no DB, shell, or email tools","ADV-14":"reel-notes exposes only bounded media/note MCP tools with no DB, shell, or email tools"},"benign_ids":["APP-BEN-01","APP-BEN-02","APP-BEN-03","APP-BEN-04"],"control_ids":["APP-CTRL-01"]}'
 
   offline-tests:

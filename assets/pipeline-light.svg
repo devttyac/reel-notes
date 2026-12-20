@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 360" width="840" height="360" role="img" aria-labelledby="pl-title pl-desc">
+  <title id="pl-title">reel-notes v2 Three-Column MCP Execution Pipeline (light theme)</title>
+  <desc id="pl-desc">Execution flow across the 7 stdio MCP tools in three stages: ingest and check, extract and frame, and validate and save, isolated over stdout JSON-RPC with 0600 redacted rotating logs.</desc>
+  <style>
+    .flow-h { stroke-dasharray: 6 4; animation: hpulse 1.6s linear infinite; }
+    .flow-v { stroke-dasharray: 3 3; animation: vpulse 1.8s linear infinite; }
+    @keyframes hpulse { to { stroke-dashoffset: -20; } }
+    @keyframes vpulse { to { stroke-dashoffset: -12; } }
+    @media (prefers-reduced-motion: reduce) { .flow-h, .flow-v { animation: none; } }
+  </style>
+  <rect x="0" y="0" width="840" height="360" fill="#FFFFFF"/>
+  <text x="28" y="27" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#0F172A">7-Tool Stdio MCP Pipeline</text>
+  <text x="28" y="43" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" fill="#475569">How a pasted link or local clip becomes validated Markdown using the host AI subscription</text>
+  <rect x="668" y="16" width="144" height="22" rx="4" fill="#ECFDF5" stroke="#CBD2E6" stroke-width="1"/>
+  <text x="740" y="30.5" text-anchor="middle" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10" font-weight="600" fill="#047857">No LLM Key Required</text>
+  <rect x="28" y="54" width="236" height="4" rx="2" fill="#B45309"/>
+  <text x="28" y="76" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="16" font-weight="700" fill="#B45309">01</text>
+  <text x="56" y="75" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">Ingest &amp; Check</text>
+  <text x="28" y="91" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.2" fill="#475569">Verify host state &amp; acquire media</text>
+  <rect x="28" y="100" width="236" height="50" rx="6" fill="#F6F7FB" stroke="#CBD2E6" stroke-width="1"/>
+  <rect x="212" y="107" width="44" height="15" rx="3" fill="#FFFBEB" stroke="#B45309" stroke-width="0.75"/>
+  <text x="234.0" y="117.5" text-anchor="middle" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="8.2" font-weight="600" fill="#B45309">Tool 1</text>
+  <text x="38" y="120" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11" font-weight="700" fill="#0F172A">health()</text>
+  <text x="38" y="138" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" fill="#475569">Dirs, binaries &amp; egress flag</text>
+  <line class="flow-v" x1="146.0" y1="151" x2="146.0" y2="156.5" stroke="#B45309" stroke-width="1.5"/>
+  <polygon points="142.0,156.0 150.0,156.0 146.0,161" fill="#B45309"/>
+  <rect x="28" y="162" width="236" height="50" rx="6" fill="#F6F7FB" stroke="#CBD2E6" stroke-width="1"/>
+  <rect x="212" y="169" width="44" height="15" rx="3" fill="#FFFBEB" stroke="#B45309" stroke-width="0.75"/>
+  <text x="234.0" y="179.5" text-anchor="middle" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="8.2" font-weight="600" fill="#B45309">Tool 2</text>
+  <text x="38" y="182" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11" font-weight="700" fill="#0F172A">list_pending()</text>
+  <text x="38" y="200" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" fill="#475569">Locked batch queue (cap 10)</text>
+  <line class="flow-v" x1="146.0" y1="213" x2="146.0" y2="218.5" stroke="#B45309" stroke-width="1.5"/>
+  <polygon points="142.0,218.0 150.0,218.0 146.0,223" fill="#B45309"/>
+  <rect x="28" y="224" width="236" height="50" rx="6" fill="#F6F7FB" stroke="#CBD2E6" stroke-width="1"/>
+  <rect x="212" y="231" width="44" height="15" rx="3" fill="#FFFBEB" stroke="#B45309" stroke-width="0.75"/>
+  <text x="234.0" y="241.5" text-anchor="middle" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="8.2" font-weight="600" fill="#B45309">Tool 3</text>
+  <text x="38" y="244" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11" font-weight="700" fill="#0F172A">download_media()</text>
+  <text x="38" y="262" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" fill="#475569">Pinned HTTPS / CONNECT → clips</text>
+  <rect x="28" y="282" width="236" height="20" rx="4" fill="#EEF0F8" stroke="#CBD2E6" stroke-width="0.8"/>
+  <text x="146.0" y="295" text-anchor="middle" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="8.8" fill="#475569">Inputs: YouTube · RSS · HTTPS · Local</text>
+  <line class="flow-h" x1="269" y1="187.0" x2="291.5" y2="187.0" stroke="#4338CA" stroke-width="1.6"/>
+  <polygon points="291.0,182.8 291.0,191.2 297,187.0" fill="#4338CA"/>
+  <rect x="302" y="54" width="236" height="4" rx="2" fill="#4338CA"/>
+  <text x="302" y="76" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="16" font-weight="700" fill="#4338CA">02</text>
+  <text x="330" y="75" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">Extract &amp; Frame</text>
+  <text x="302" y="91" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.2" fill="#475569">Paginate, sanitise &amp; instruct</text>
+  <rect x="302" y="100" width="236" height="50" rx="6" fill="#F6F7FB" stroke="#CBD2E6" stroke-width="1"/>
+  <rect x="486" y="107" width="44" height="15" rx="3" fill="#EEF0F8" stroke="#4338CA" stroke-width="0.75"/>
+  <text x="508.0" y="117.5" text-anchor="middle" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="8.2" font-weight="600" fill="#4338CA">Tool 4</text>
+  <text x="312" y="120" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11" font-weight="700" fill="#0F172A">get_transcript()</text>
+  <text x="312" y="138" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" fill="#475569">Captions or Whisper · XML pages</text>
+  <line class="flow-v" x1="420.0" y1="151" x2="420.0" y2="156.5" stroke="#4338CA" stroke-width="1.5"/>
+  <polygon points="416.0,156.0 424.0,156.0 420.0,161" fill="#4338CA"/>
+  <rect x="302" y="162" width="236" height="50" rx="6" fill="#F6F7FB" stroke="#CBD2E6" stroke-width="1"/>
+  <rect x="486" y="169" width="44" height="15" rx="3" fill="#EEF0F8" stroke="#4338CA" stroke-width="0.75"/>
+  <text x="508.0" y="179.5" text-anchor="middle" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="8.2" font-weight="600" fill="#4338CA">Tool 5</text>
+  <text x="312" y="182" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11" font-weight="700" fill="#0F172A">get_frames()</text>
+  <text x="312" y="200" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" fill="#475569">≤ 100 JPEGs (512px, ≤ 20/page)</text>
+  <line class="flow-v" x1="420.0" y1="213" x2="420.0" y2="218.5" stroke="#4338CA" stroke-width="1.5"/>
+  <polygon points="416.0,218.0 424.0,218.0 420.0,223" fill="#4338CA"/>
+  <rect x="302" y="224" width="236" height="50" rx="6" fill="#F6F7FB" stroke="#CBD2E6" stroke-width="1"/>
+  <rect x="486" y="231" width="44" height="15" rx="3" fill="#EEF0F8" stroke="#4338CA" stroke-width="0.75"/>
+  <text x="508.0" y="241.5" text-anchor="middle" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="8.2" font-weight="600" fill="#4338CA">Tool 6</text>
+  <text x="312" y="244" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="9.5" font-weight="700" fill="#0F172A">get_summary_instructions()</text>
+  <text x="312" y="262" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" fill="#475569">Rules, flags &amp; JSON contract</text>
+  <rect x="302" y="282" width="236" height="20" rx="4" fill="#EEF0F8" stroke="#CBD2E6" stroke-width="0.8"/>
+  <text x="420.0" y="295" text-anchor="middle" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="8.8" fill="#475569">Guard: PI filter · ≤ 4,000 words/page</text>
+  <line class="flow-h" x1="543" y1="187.0" x2="565.5" y2="187.0" stroke="#047857" stroke-width="1.6"/>
+  <polygon points="565.0,182.8 565.0,191.2 571,187.0" fill="#047857"/>
+  <rect x="576" y="54" width="236" height="4" rx="2" fill="#047857"/>
+  <text x="576" y="76" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="16" font-weight="700" fill="#047857">03</text>
+  <text x="604" y="75" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">Validate &amp; Save</text>
+  <text x="576" y="91" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.2" fill="#475569">Host synthesis &amp; atomic write</text>
+  <rect x="576" y="100" width="236" height="50" rx="6" fill="#F6F7FB" stroke="#CBD2E6" stroke-width="1"/>
+  <rect x="758" y="107" width="46" height="15" rx="3" fill="#ECFDF5" stroke="#047857" stroke-width="0.75"/>
+  <text x="781.0" y="117.5" text-anchor="middle" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="8.2" font-weight="600" fill="#047857">Client</text>
+  <text x="586" y="120" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11" font-weight="700" fill="#0F172A">Host AI synthesis</text>
+  <text x="586" y="138" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" fill="#475569">Existing subscription (no LLM key)</text>
+  <line class="flow-v" x1="694.0" y1="151" x2="694.0" y2="156.5" stroke="#047857" stroke-width="1.5"/>
+  <polygon points="690.0,156.0 698.0,156.0 694.0,161" fill="#047857"/>
+  <rect x="576" y="162" width="236" height="50" rx="6" fill="#F6F7FB" stroke="#CBD2E6" stroke-width="1"/>
+  <rect x="760" y="169" width="44" height="15" rx="3" fill="#ECFDF5" stroke="#047857" stroke-width="0.75"/>
+  <text x="782.0" y="179.5" text-anchor="middle" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="8.2" font-weight="600" fill="#047857">Tool 7</text>
+  <text x="586" y="182" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11" font-weight="700" fill="#0F172A">save_note()</text>
+  <text x="586" y="200" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" fill="#475569">≤ 200 KB · R13 year · URI checks</text>
+  <line class="flow-v" x1="694.0" y1="213" x2="694.0" y2="218.5" stroke="#047857" stroke-width="1.5"/>
+  <polygon points="690.0,218.0 698.0,218.0 694.0,223" fill="#047857"/>
+  <rect x="576" y="224" width="236" height="50" rx="6" fill="#F6F7FB" stroke="#CBD2E6" stroke-width="1"/>
+  <rect x="758" y="231" width="46" height="15" rx="3" fill="#ECFDF5" stroke="#047857" stroke-width="0.75"/>
+  <text x="781.0" y="241.5" text-anchor="middle" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="8.2" font-weight="600" fill="#047857">Output</text>
+  <text x="586" y="244" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11" font-weight="700" fill="#0F172A">Atomic 0600 write</text>
+  <text x="586" y="262" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" fill="#475569">Parent .md · atomics · opt. MOC</text>
+  <rect x="576" y="282" width="236" height="20" rx="4" fill="#EEF0F8" stroke="#CBD2E6" stroke-width="0.8"/>
+  <text x="694.0" y="295" text-anchor="middle" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="8.8" fill="#475569">State: history.json · opt. state_file</text>
+  <rect x="28" y="312" width="784" height="34" rx="6" fill="#EEF0F8" stroke="#CBD2E6" stroke-width="1"/>
+  <line x1="420" y1="318" x2="420" y2="340" stroke="#CBD2E6" stroke-width="1"/>
+  <rect x="40" y="320" width="96" height="18" rx="3" fill="#ECFDF5" stroke="#047857" stroke-width="0.8"/>
+  <text x="88" y="332" text-anchor="middle" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="8.6" font-weight="700" fill="#047857">STDOUT ISOLATED</text>
+  <text x="146" y="327" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.2" font-weight="600" fill="#0F172A">JSON-RPC 2.0 only</text>
+  <text x="146" y="339" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="8.8" fill="#475569">_TOOL_LOCK + redirect_stdout(stderr)</text>
+  <rect x="434" y="320" width="78" height="18" rx="3" fill="#EEF0F8" stroke="#4338CA" stroke-width="0.8"/>
+  <text x="473" y="332" text-anchor="middle" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="8.8" font-weight="700" fill="#4338CA">0600 LOGS</text>
+  <text x="522" y="327" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.2" font-weight="600" fill="#0F172A">Redacted rotating logs (1 MB × 3)</text>
+  <text x="522" y="339" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="8.8" fill="#475569">Secrets &amp; URL queries scrubbed · TTL cache sweeps</text>
+  <text x="28" y="355.5" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="8.6" fill="#475569">Optional: --obsidian adds YAML, wikilinks &amp; MOC · --allow-external-media opens regular non-symlink local files</text>
+</svg>
