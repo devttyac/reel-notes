@@ -1,141 +1,210 @@
+<div align="center">
+
 # reel-notes
 
-reel-notes — watch and summarise any video with Claude
+[![License: MIT](https://img.shields.io/badge/license-MIT-0284c7.svg?style=flat-square)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/devttyac/reel-notes/pi-boundaries.yml?branch=main&style=flat-square&label=CI)](.github/workflows/pi-boundaries.yml)
+[![Python >=3.11](https://img.shields.io/badge/python-%3E%3D3.11-334155.svg?style=flat-square)](pyproject.toml)
 
----
+[Quick Start](#quick-start) · [Architecture](#architecture) · [Reference](#reference-and-configuration) · [Security](SECURITY.md)
 
-## Plugins
+Turn online videos, RSS podcasts, and local clips into structured Markdown notes inside your existing AI client, with zero separate summarisation keys.
 
-**sumtube** — summarises a video into one structured plain markdown note. Accepts a local video file path or a direct YouTube URL.
+<br>
 
-**media-downloader** — downloads a video from any yt-dlp-supported URL (YouTube, Instagram, TikTok, X, and 1,000+ other sites) to a local file, ready for sumtube to process.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/hero-flow-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/hero-flow-light.svg">
+  <img alt="Four-step stdio MCP workflow: Media, RSS, or Clip enters Download and Transcribe with bounded guards, passes to Host AI Summarises with zero separate API key, and outputs Markdown Notes." src="assets/hero-flow-light.svg" width="840">
+</picture>
 
----
+</div>
 
-## Why two plugins instead of one?
+> [!NOTE]
+> **Host-AI Summarisation Scope:** `reel-notes` handles retrieval, transcription, keyframe extraction, and validated file output. Your connected MCP client (Claude Code, Codex, or Antigravity CLI) performs summarisation using your existing session, so no separate Anthropic or OpenAI API key is ever read or stored.
 
-reel-notes splits the workflow deliberately. Each plugin has one job, one dependency surface, and one failure mode:
+## Why reel-notes?
 
-| Concern | media-downloader | sumtube |
+Researchers, learners, and developers often juggle brittle download scripts, paid summarisation keys, and locked note formats just to turn a talk or podcast into usable notes. `reel-notes` v2.0.0 replaces that split setup with one portable, vault-decoupled MCP server.
+
+| Area | Legacy v1 | `reel-notes` v2.0.0 |
 |---|---|---|
-| Job | Fetch a video from a URL to local disk | Turn a video (URL or local file) into structured notes |
-| External dependencies | yt-dlp, ffmpeg | Anthropic API, Groq API (optional), ffmpeg |
-| API keys required | None | `SUMTUBE_API_KEY` (and optionally `GROQ_API_KEY`) |
-| Risk surface | yt-dlp extractors break as sites change — updated frequently | LLM prompts and model versions evolve independently |
-| Cost per run | Free (bandwidth only) | Paid (Anthropic tokens, Groq audio minutes) |
+| **Setup** | Two separate plugins (`sumtube` and `media-downloader`) | One unified 7-tool stdio MCP server |
+| **Summarisation cost** | Required a separate paid API key | Delegated to your connected host AI client |
+| **Output & storage** | Vault-coupled scripts with fixed note structure | Portable XDG defaults and plain Markdown (no YAML, wikilinks, or MOC required) |
+| **Safety baseline** | Ad-hoc local script execution | Fail-closed network, path, and schema guards, plus prompt-injection sanitisation and framing |
 
-The split buys three concrete things:
+## Capabilities
 
-1. **Independent reuse.** Want a clean local copy of a TikTok or a Vimeo lecture without paying for a summary? Use media-downloader on its own. Already have a local meeting recording? Skip the downloader and feed it straight into sumtube. Neither plugin assumes the other is installed.
-2. **Isolated failure modes.** A yt-dlp extractor breaking (sites change weekly) doesn't disturb the summarisation path. A prompt or Anthropic SDK change doesn't risk the downloader. Diagnosing a failed run is easier when only one moving part can be at fault.
-3. **Independent update cadence.** yt-dlp ships near-daily for site coverage; the LLM stack moves on its own schedule. Splitting them means a security or extractor update on one side never blocks an unrelated change on the other, and users can update each plugin without re-validating the full pipeline.
+<table>
+  <tr>
+    <td width="50%"><strong>Multi-Source Retrieval</strong><br>Fetch online videos, open RSS podcasts, or local recordings into a structured queue with caption reuse.</td>
+    <td width="50%"><strong>Flexible Transcription</strong><br>Use YouTube captions or on-device Whisper with zero audio egress, or opt into fast cloud transcription.</td>
+  </tr>
+  <tr>
+    <td width="50%"><strong>Visual Context on Demand</strong><br>Extract bounded video keyframes so your AI client captures slides, demos, and diagrams alongside speech.</td>
+    <td width="50%"><strong>Portable Note Output</strong><br>Save clean Markdown summaries or linked atomic concept notes, with Obsidian formatting strictly opt-in.</td>
+  </tr>
+</table>
 
-A monolithic plugin would force every user to install both dependency stacks, accept both risk surfaces, and update both code paths even when only one is needed. The two-plugin layout keeps the surface area each user installs proportional to what they actually use.
+## Quick Start
 
----
+> [!TIP]
+> **Distribution status:** Prebuilt `.whl`, `.tar.gz`, and `reel-notes.skill` artifacts publish via [GitHub Releases](https://github.com/devttyac/reel-notes/releases). PyPI publishing is gated behind repository variable `ENABLE_PYPI_PUBLISH == 'true'`, so use a local checkout or release artifact until PyPI availability is announced.
 
-## Two-step workflow
+1. **Install media binaries and run the server:**
 
-Download, then summarise:
+   ```bash
+   # macOS
+   brew install ffmpeg yt-dlp
 
+   # Linux (Debian/Ubuntu)
+   sudo apt install yt-dlp ffmpeg
+
+   # Run from a local checkout before PyPI publication
+   uvx --from /path/to/reel-notes reel-notes
+
+   # Optional: on-device transcription without cloud audio egress
+   pip install 'reel-notes[local-whisper]'
+
+   # After PyPI publication is enabled
+   uvx reel-notes
+   ```
+
+2. **Configure your MCP client (`.mcp.json`):**
+
+   ```json
+   {
+     "mcpServers": {
+       "reel-notes": {
+         "command": "uvx",
+         "args": ["reel-notes"]
+       }
+     }
+   }
+   ```
+
+   For Antigravity CLI, register the server in `~/.gemini/config/mcp_config.json` and follow [Antigravity setup](docs/antigravity-setup.md). When testing a local checkout prior to PyPI publication, insert `"--from", "/path/to/reel-notes"` before `"reel-notes"` in `args`.
+
+   *(Optional)* For cloud Whisper fallback, set `REEL_NOTES_GROQ_API_KEY` (or `GROQ_API_KEY`), or place it in a non-symlink `~/.config/reel-notes/.env` (`chmod 600`).
+
+3. **Verify the installation:**
+
+   Call `health()` from your MCP client and run `reel-notes --help` in your terminal. Expect `output_dir_ok: true`, `clips_dir_ok: true`, `whisper_backend`, `external_audio_egress`, and availability statuses for `ffmpeg`, `ffprobe`, and `yt_dlp`.
+
+## Architecture
+
+`reel-notes` enforces a three-zone boundary between untrusted external media, the local server process, and your host AI client. All stdout stays strictly reserved for MCP JSON-RPC 2.0 frames while logs route to stderr and a `0600` rotating file.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/architecture-light.svg">
+  <img alt="Three-zone trust-boundary architecture for reel-notes v2.0.0 showing Zone 1 untrusted inputs, Zone 2 bounded MCP server layers with Fail-Closed, O_NOFOLLOW, and PI-Framed controls, and Zone 3 Host AI client outputting Plain Markdown, Optional Atomics, or Opt-In Obsidian bundles." src="assets/architecture-light.svg" width="840">
+</picture>
+
+<details>
+<summary>View editable Mermaid sequence diagram source</summary>
+
+```mermaid
+sequenceDiagram
+  accDescr: Host AI client invokes reel-notes stdio MCP tools through bounded network, file, transcription, and prompt-injection guards to save Markdown notes.
+  actor User as User
+  participant Host as Host AI Client
+  participant MCP as reel-notes MCP
+  participant Guards as Network File Guards
+  participant Media as Media / Transcription
+  participant Out as Markdown Output
+
+  User->>Host: Share media URL
+  Host->>MCP: health / list_pending
+  Host->>MCP: download_media
+  MCP->>Guards: Pin IP, check bytes
+  Guards->>Media: Fetch validated media
+  Host->>MCP: get_transcript / get_frames
+  MCP->>Media: Captions, Whisper, Groq
+  Media-->>MCP: Raw text, frames
+  MCP-->>Host: XML-framed payload
+  Host->>MCP: get_summary_instructions
+  MCP-->>Host: Summary schema
+  Note over Host: Host AI summarises
+  Host->>MCP: save_note
+  MCP->>Out: Write Markdown note
+  Out-->>User: Plain .md / bundle
 ```
-/media-downloader https://www.youtube.com/watch?v=dQw4w9WgXcQ
-/sumtube /path/to/downloaded-video.mp4
-```
 
-That's it. The first command fetches the video; the second produces the summary notes.
+</details>
 
----
+## Reference and Configuration
 
-## Installation
+<details>
+<summary>Tools, transcription backends, security controls, and CI</summary>
 
-Clone the repository, register the local marketplace, then install each plugin:
+### MCP Tool Surface (7 Tools)
 
-```bash
-git clone https://github.com/devttyac/reel-notes.git
-cd reel-notes
+| Tool | Purpose |
+|---|---|
+| `health` | Reports version, binary availability, directory permissions, Whisper mode, and audio egress status. |
+| `list_pending` | Lists queued items when an optional queue state file is configured. |
+| `download_media` | Downloads bounded `video` or `audio` from a validated HTTPS URL into `clips_dir`. |
+| `get_transcript` | Fetches YouTube captions or transcribes media into a paginated, sanitised record. |
+| `get_summary_instructions` | Returns host-AI summarisation rules and schema requirements for a cached `source_id`. |
+| `get_frames` | Extracts bounded JPEG keyframes (up to 100 frames) for a cached video source. |
+| `save_note` | Validates summary JSON and writes plain Markdown, optional atomic notes (`with_atomics=True`), or opt-in Obsidian output (`--obsidian`). |
 
-claude plugin marketplace add .
-claude plugin install sumtube@reel-notes
-claude plugin install media-downloader@reel-notes
-```
+### Transcription Backends
 
----
-
-## Supported platforms
-
-media-downloader uses yt-dlp under the hood, which supports 1,000+ sites including:
-
-- YouTube (videos, shorts, playlists)
-- Local video files passed directly to sumtube
-- Non-YouTube URLs: Instagram, TikTok, X (Twitter), Vimeo, and any other yt-dlp-compatible source
-
----
-
-## Requirements
-
-| Dependency | Required | Purpose |
+| Backend | Audio Egress | Behavior & Limits |
 |---|---|---|
-| Python 3.10+ | Yes | The plugins use PEP 604 union syntax (`str | None`). CI runs 3.12. |
-| [ffmpeg](https://ffmpeg.org/) | Yes | Audio extraction and format conversion |
-| [yt-dlp](https://github.com/yt-dlp/yt-dlp) | Yes | Video downloading (media-downloader) |
-| `SUMTUBE_API_KEY` | Yes | Claude API access for sumtube summarisation. Set it in your shell or in `~/.config/sumtube/.env`. `ANTHROPIC_API_KEY` is not read (since 0.2.0): Claude Code's sandbox overwrites it, and the Anthropic SDK would otherwise read it on its own, so sumtube could pick it up by accident (if that variable is set, Claude Code may switch a subscriber to API billing). |
-| `GROQ_API_KEY` | No | Enables Whisper transcription fallback for caption-less videos |
+| `captions-only` | None | Fetches YouTube captions only; fails with `CAPTIONS_UNAVAILABLE` when absent. |
+| `local-whisper` | None | Runs `faster-whisper` locally; set `REEL_NOTES_WHISPER_LOCAL_ONLY=1` for strictly offline HuggingFace cache loading. |
+| `groq` | Yes (`api.groq.com`) | Uploads extracted mono MP3 (`<= 25 MB`, `<= 7200s`) using your Groq key. |
+| `auto` (default) | Conditional | Tries YouTube captions first, then falls back to an available configured backend. |
 
-Install system dependencies on macOS:
+An optional user-supplied loopback proxy backend is supported via `REEL_NOTES_KEYGATE_URL` (`127.0.0.1`, `localhost`, or `[::1]` with an explicit port only) so credentials remain outside your workspace.
 
-```bash
-brew install ffmpeg yt-dlp
-```
+### Credentials, Paths, and macOS Note
 
-### Why Whisper matters
+- **Configuration priority:** CLI flags, then `REEL_NOTES_*` environment variables, then legacy compatibility aliases (with stderr deprecation notices), then portable XDG directories (`0700`).
+- **Credential isolation:** `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, and repository `.env` files are never read. Optional Groq credentials load only from `REEL_NOTES_GROQ_API_KEY`, `GROQ_API_KEY`, or non-symlink `~/.config/reel-notes/.env` (`chmod 600`).
+- **macOS external media:** When enabling `--allow-external-media`, pass canonical `/private/tmp/...` paths rather than `/tmp/...` symlinks.
 
-Captions are a fragile assumption. Whisper (via Groq) closes the gap:
+### Defense-in-Depth Controls
 
-- **Most non-YouTube platforms don't expose captions at all.** TikTok, X, Instagram, Vimeo, Facebook, Reddit — none surface a transcript through yt-dlp. Without Whisper, sumtube would silently fail on every one.
-- **A large fraction of YouTube content has no captions either.** Newer uploads, shorter clips, non-English videos, and creator-disabled tracks all bypass YouTube's auto-caption pipeline.
-- **Local recordings (meetings, screen captures, podcasts) have no captions by definition.** Whisper is the only path that lets sumtube handle them.
-- **Graceful degradation.** Without `GROQ_API_KEY`, captioned videos still work — the Whisper fallback is opt-in, not required.
-- **Cost stays low.** Groq's Whisper inference is sub-realtime and inexpensive; only the resulting transcript text reaches Anthropic, never raw audio.
+These controls reduce common media-processing and prompt-injection risks without claiming complete prompt-injection immunity:
 
-In practice: Whisper is what turns sumtube from a YouTube-caption summariser into a general-purpose video summariser.
+- **Network & SSRF:** Public-IP validation, pinned HTTPS resolution, max 5 redirect hops, and an ephemeral `127.0.0.1:0` validating CONNECT proxy.
+- **Filesystem & media:** `O_NOFOLLOW`, ancestor `os.lstat` symlink checks, `clips_dir` containment, container magic-byte and `ffprobe` checks, and `ffmpeg`/`ffprobe` `-protocol_whitelist file,pipe`.
+- **Data hygiene:** Secret and URL-query redaction across errors and logs, prompt-injection sanitisation, and XML untrusted-data framing.
+- **DRM boundary:** Fails closed with `DRM_PROTECTED`, performs zero decryption or circumvention, and supports openly published public RSS audio fallbacks.
 
----
+### Plugin Bundles & Local Verification
 
-## Security
-
-**No keys in this repository.** Never commit API keys or secrets to source control.
-
-Set your credentials as environment variables before running either plugin:
+- **Client bundles:** Claude Code (`.claude-plugin/marketplace.json`, `.claude-plugin/plugin.json`), Codex (`.codex-plugin/plugin.json`), and Antigravity (`.agents/skills/reel-notes/SKILL.md`, [docs/antigravity-setup.md](docs/antigravity-setup.md)).
+- **CI workflows:** [pi-boundaries.yml](.github/workflows/pi-boundaries.yml) runs `offline-tests` and the reusable `pi-smoke` boundary suite; [release.yml](.github/workflows/release.yml) builds release artifacts, runs offline pytest and `check_static_leaks.py`, publishes GitHub Releases on `v*` tags, and gates PyPI OIDC publishing.
 
 ```bash
-export SUMTUBE_API_KEY=your_anthropic_api_key_here
-export GROQ_API_KEY=your_groq_api_key_here   # optional
+python -m build && bash scripts/build-skills.sh && python -m pytest tests --ignore=tests/e2e -m "not live and not paid" -v && python scripts/check_static_leaks.py --dist-dir dist
 ```
 
-Or keep them in a key file outside the repository and the plugin folder:
+</details>
 
-```bash
-mkdir -p ~/.config/sumtube
-cp plugins/sumtube/.env.example ~/.config/sumtube/.env
-chmod 600 ~/.config/sumtube/.env
-# then edit ~/.config/sumtube/.env and fill in your keys
-```
+## FAQ
 
-sumtube reads the environment and `~/.config/sumtube/.env` only. A `.env` file inside the plugin folder is no longer read, and `ANTHROPIC_API_KEY` is no longer accepted.
+**Does `reel-notes` require an Obsidian vault?**
+No. Default output writes plain Markdown (`.md`) to portable XDG directories with zero YAML frontmatter, zero wikilinks, and zero MOC files. Pass `--obsidian` only if you want Obsidian formatting.
 
-**Upgrading from 0.1.x (breaking change in sumtube 0.2.0):** create `~/.config/sumtube`, move your old `plugins/sumtube/.env` there, rename `ANTHROPIC_API_KEY` to `SUMTUBE_API_KEY` inside it, and run `chmod 600 ~/.config/sumtube/.env`. Details are in `CHANGELOG.md`.
+**Why did `get_transcript` return `CAPTIONS_UNAVAILABLE`?**
+When `captions-only` is selected (or when no fallback backend is available in `auto` mode), YouTube videos without accessible captions fail closed with `CAPTIONS_UNAVAILABLE`. Install `reel-notes[local-whisper]` or configure a Whisper fallback to transcribe downloaded audio instead.
 
-**Prompt-injection filtering:** sumtube flags common variants of text addressed to an AI inside transcripts (override phrases, chat-template tokens, fake role tags, external Markdown images, long Base64 runs), replaces them with a visible marker, and starts the note with a warning line when anything was flagged. It is a filter for common variants, not a guarantee; the model's own resistance remains the main defence.
+**Can `reel-notes` download DRM-protected streams?**
+No. It fails closed with `DRM_PROTECTED` and removes partial files. Provide an openly published public RSS feed or non-DRM HTTPS audio URL instead.
 
-**Data flow:**
+## Contributing
 
-- Video audio is sent to **Groq** only when `GROQ_API_KEY` is set and the video has no embedded captions. Groq processes the audio for transcription via Whisper.
-- The transcript (or embedded captions, if available) is sent to **Anthropic** (Claude) for summarisation. No raw audio is sent to Anthropic.
-- Nothing is stored remotely by reel-notes. Downloaded files stay on your local machine.
-
----
+Open an issue or pull request against `main` on GitHub. Run the local build, offline test suite, and static leak scanner shown under [Reference and configuration](#reference-and-configuration) before submitting changes.
 
 ## License
 
-MIT
+Released under the [MIT License](LICENSE) (Copyright 2026 Aaron Chan). Review [SECURITY.md](SECURITY.md) for supported versions, scope boundaries, and private vulnerability reporting.
+
+<!-- readme-craft:style=agent-workbench palette=slate-sky-amber layout=centered-flow-bento diagram=3-zone-sequence -->

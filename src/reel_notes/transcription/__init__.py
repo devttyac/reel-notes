@@ -92,6 +92,46 @@ def transcribe_source(
         return CaptionsBackend().transcribe(source, settings, env=env)
 
     if source.kind == "youtube":
-        return CaptionsBackend().transcribe(source, settings, env=env)
+        try:
+            return CaptionsBackend().transcribe(source, settings, env=env)
+        except TranscriptionError as cap_exc:
+            if cap_exc.code != "CAPTIONS_UNAVAILABLE":
+                raise
+            backend = get_backend(settings, env=env)
+            if isinstance(backend, CaptionsBackend):
+                raise
+            if (
+                settings.whisper_backend == "auto"
+                and isinstance(backend, LocalWhisperBackend)
+                and not _is_local_whisper_available()
+            ):
+                raise
+
+            from reel_notes.downloader import DownloadError, download_media
+
+            try:
+                dl_result = download_media(source.value, mode="audio", settings=settings, env=env)
+            except DownloadError as dl_exc:
+                raise TranscriptionError(dl_exc.code, dl_exc.message) from dl_exc
+
+            audio_path = str(dl_result["file_path"])
+            audio_source = Source(
+                kind="file",
+                value=audio_path,
+                video_id=source.video_id,
+                local_path=audio_path,
+                is_video=False,
+                external_media=False,
+            )
+            result = backend.transcribe(audio_source, settings, env=env)
+            if not result.title and dl_result.get("title"):
+                result.title = str(dl_result["title"])
+            if not result.uploader and dl_result.get("uploader"):
+                result.uploader = str(dl_result["uploader"])
+            if not result.upload_date and dl_result.get("upload_date"):
+                result.upload_date = str(dl_result["upload_date"])
+            if not result.source_url:
+                result.source_url = str(dl_result.get("source_url") or source.value)
+            return result
 
     return get_backend(settings, env=env).transcribe(source, settings, env=env)

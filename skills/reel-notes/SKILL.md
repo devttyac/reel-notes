@@ -87,7 +87,7 @@ When a user shares a DRM-gated show/episode link or `download_media` returns `DR
 
 | Backend (`--whisper-backend` / `REEL_NOTES_WHISPER_BACKEND`) | Network Audio Egress | Payload Bounds | Notes |
 |---|---|---|---|
-| `captions-only` | None (`false`) | N/A | YouTube captions only; fails with `TRANSCRIPT_UNAVAILABLE` if absent. |
+| `captions-only` | None (`false`) | N/A | YouTube captions only; fails with `CAPTIONS_UNAVAILABLE` if absent. |
 | `local-whisper` | None (`false`) | Unlimited (`faster-whisper` local) | Requires `pip install 'reel-notes[local-whisper]'`. |
 | `groq` | **Yes (`true`)** — `api.groq.com` | `<= 25 MB`, `<= 7200s` | Uses `REEL_NOTES_GROQ_API_KEY`, `GROQ_API_KEY`, `SUMTUBE_GROQ_API_KEY`, or non-symlink `~/.config/reel-notes/.env` (`chmod 600`). |
 | `llm-keygate` | **Yes (`true`)** — via loopback proxy | `<= 25 MB`, `<= 7200s` | Uses validated loopback HTTP (`127.0.0.1` / `localhost` / `[::1]` + port). |

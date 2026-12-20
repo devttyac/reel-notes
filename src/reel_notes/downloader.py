@@ -917,8 +917,6 @@ def download_media(
                 out_tpl = str(staging_dir / "%(title).80s [%(id)s].%(ext)s")
                 cmd = [
                     yt_dlp_bin,
-                    "--proto",
-                    "https",
                     "--ignore-config",
                     "--no-playlist",
                     "--max-filesize",

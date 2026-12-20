@@ -1,5 +1,19 @@
 # Changelog
 
+## v2.0.0 — 2026-12-17
+
+Standalone, vault-decoupled 7-tool stdio MCP server (`reel-notes` / `uvx reel-notes`, Python >= 3.11) replacing the v1 two-plugin shell architecture.
+
+### Highlights
+
+- **Unified 7-tool stdio MCP server (`reel_notes.mcp_server`):** Exposes `health`, `list_pending`, `download_media`, `get_transcript`, `get_summary_instructions`, `get_frames`, and `save_note` with strict stdout JSON-RPC isolation (logs and diagnostics routed to `stderr` + `0600` rotating log file with secret/URL-query redaction).
+- **Host-AI summarisation:** Summarisation runs on the host AI client. `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` are never read or required.
+- **Plain Markdown default + opt-in `--obsidian`:** Renders standalone plain Markdown notes by default (zero YAML frontmatter, zero `[[wikilinks]]`, zero MOC files); `--obsidian` / `REEL_NOTES_OBSIDIAN=1` enables frontmatter, `output_dir`-scoped `[[wikilinks]]`, and MOC files.
+- **SSRF & media-acquisition guardrails (`downloader.py`, `sources.py`):** HTTPS-only URLs, `@` userinfo rejection, DNS/IP pinning on initial requests and up to 5 redirect hops, ephemeral `127.0.0.1` validating CONNECT proxy for `yt-dlp` with `[protocol^=https]` format filters, `defusedxml` RSS parsing, `500 MB` size / disk-space / `300s` timeout bounds, server-env-only opt-in cookies, fail-closed `DRM_PROTECTED` handling, `clips_dir` containment (`--allow-external-media` opt-in), `O_NOFOLLOW` symlink checks, and container magic-byte verification.
+- **Transcription & bounded frames (`transcription/`, `transcript_store.py`, `frames.py`):** YouTube captions (`youtube-transcript-api`), optional `local-whisper` (`faster-whisper` with allowlisted models and `REEL_NOTES_WHISPER_LOCAL_ONLY`), Groq direct, and validated loopback `llm-keygate` proxy; bounded paginated transcript cache (`<= 4,000` words / `<= 28,000` chars per page, 200-entry cap) and bounded keyframe extraction (`get_frames(source, page=1, max_frames=None)`, max 100 frames, 20/page, 512 KB/frame, 10 MB/page).
+- **Schema, collision & PI hardening (`note_schema.py`, `sanitiser.py`, `output.py`):** Strict `additionalProperties: false` summary validation (`R13` server-owned `published_year`, compact-mode bounds of `<= 5` key concepts and `<= 3` takeaways), pre-write filename/folder collision guard (`COLLISION`), transcript/metadata injection scanning with deterministic `FLAGGED_NOTE_WARNING`, canonical URI/external-image neutralisation, and dynamic backtick code fences.
+- **Multi-harness distribution & static hygiene:** Added `.claude-plugin/`, `.codex-plugin/`, `.mcp.json`, `skills/reel-notes/`, `.agents/skills/reel-notes/`, `scripts/build-skills.sh`, `[tool.hatch.build.targets.sdist]` test/secret exclusions in `pyproject.toml`, and `scripts/check_static_leaks.py` scanning repository, wheel, sdist, and `.skill` archives.
+
 ## Versioning scheme
 
 reel-notes uses two version axes, by design:
