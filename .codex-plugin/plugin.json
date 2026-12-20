@@ -1,1 +1,25 @@
-{ "name": "reel-notes" }
+{
+  "name": "reel-notes",
+  "version": "2.0.0",
+  "description": "Standalone 7-tool stdio MCP server for downloading, transcribing, inspecting frames, and rendering notes from online media and local clips.",
+  "author": {
+    "name": "Aaron Chan"
+  },
+  "homepage": "https://github.com/devttyac/reel-notes",
+  "repository": "https://github.com/devttyac/reel-notes",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "video",
+    "audio",
+    "podcast",
+    "summarise",
+    "youtube",
+    "whisper",
+    "yt-dlp",
+    "notes",
+    "transcript"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json"
+}

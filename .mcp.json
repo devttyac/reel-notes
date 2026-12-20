@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "reel-notes": {
+      "command": "uvx",
+      "args": [
+        "reel-notes"
+      ]
+    }
+  }
+}
