@@ -253,7 +253,7 @@ def scan_archive(archive_path: Path) -> list[str]:
                     continue
                 member = ti.name
                 findings.extend(
-                    _check_archive_member_hygiene(label, member, check_excluded_dirs=False)
+                    _check_archive_member_hygiene(label, member, check_excluded_dirs=True)
                 )
                 if Path(member).suffix.lower() in _BINARY_EXTS:
                     continue

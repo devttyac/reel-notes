@@ -213,7 +213,8 @@ def extract_frames_page(
     frame_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     os.chmod(frame_dir, 0o700)
 
-    timestamps = [(i + 0.5) * duration / requested for i in range(requested)]
+    max_ts = max(0.0, duration - 0.1) if duration > 0.2 else duration
+    timestamps = [min((i + 0.5) * duration / requested, max_ts) for i in range(requested)]
     extracted: list[tuple[int, float, Path]] = []
     last_err: str | None = None
 
@@ -242,7 +243,7 @@ def extract_frames_page(
                     ],
                     timeout=TRANSCRIPTION_TIMEOUT,
                     override=settings.ffmpeg_path,
-                    check=True,
+                    check=False,
                 )
             except BinaryMissingError as exc:
                 raise FrameError(

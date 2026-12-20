@@ -19,7 +19,7 @@ DEFAULT_FFPROBE_TIMEOUT = 30
 MAX_STDERR_CHARS = 300
 
 _FFMPEG_WHITELIST_PREFIX: tuple[str, ...] = ("-nostdin", "-protocol_whitelist", "file,pipe")
-_FFPROBE_WHITELIST_PREFIX: tuple[str, ...] = _FFMPEG_WHITELIST_PREFIX
+_FFPROBE_WHITELIST_PREFIX: tuple[str, ...] = ("-protocol_whitelist", "file,pipe")
 
 _SECRET_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\bgsk_[A-Za-z0-9_-]{8,}\b"), "[REDACTED_GROQ_KEY]"),

@@ -428,6 +428,16 @@ def render_and_save(
     for dest in planned_files:
         _check_path_symlinks_and_containment(dest, output_dir)
 
+    # Pre-write collision guard: abort if planned folder/files already exist for another source
+    if not force:
+        existing_targets = [p for p in planned_files if os.path.lexists(p)]
+        if existing_targets or note_dir.exists():
+            raise OutputError(
+                "COLLISION",
+                f"Planned output path for {folder_name!r} already exists on disk. "
+                "Pass force=True to overwrite.",
+            )
+
     flags = [str(f) for f in (record.get("flags") or []) if f]
     flag_warning = f"> **Warning:** {FLAGGED_NOTE_WARNING}\n\n" if flags else ""
 
