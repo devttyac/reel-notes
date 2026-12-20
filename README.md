@@ -1,294 +1,234 @@
-<div align="center">
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="assets/hero-light.svg">
-  <img alt="reel-notes hero banner showing the media-downloader (v0.1.2) and sumtube (v0.2.0) dual-plugin video download and AI note pipeline" src="assets/hero-light.svg" width="840">
-</picture>
-
 # reel-notes
 
-**Download any web video and convert YouTube, local video, or audio into plain-markdown notes with Claude.**
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/devttyac/reel-notes/pi-boundaries.yml?branch=main&style=flat-square&label=CI)](.github/workflows/pi-boundaries.yml)
+[![Python](https://img.shields.io/badge/python-%3E%3D3.11-3776ab.svg?style=flat-square)](pyproject.toml)
 
-Built for developers, researchers, and AI coding agents who need portable, structured video summaries with zero vendor lock-in.
+[What It Solves](#what-it-solves) · [Quick Start](#quick-start) · [Architecture](#architecture) · [Reference](#reference-and-configuration) · [Security](SECURITY.md)
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Live E2E](https://img.shields.io/github/actions/workflow/status/devttyac/reel-notes/test-live.yml?branch=main)](.github/workflows/test-live.yml)
-[![Release](https://img.shields.io/github/v/release/devttyac/reel-notes)](https://github.com/devttyac/reel-notes/releases)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB.svg)](plugins/sumtube/requirements.txt)
+Turn YouTube videos, podcast feeds, and local recordings into structured, timestamped Markdown notes inside your existing AI client with no summarisation API key and fail-closed security boundaries.
 
-[Demo](#above-the-fold-demo) · [Quick Start](#quick-start) · [Architecture](#architecture) · [Security](#security--reliability) · [Contributing](#contributing) · [License](#license)
+> [!IMPORTANT]
+> **Trust Boundary & Host-AI Scope:** `reel-notes` treats all media metadata, transcripts, RSS feeds, and video frames as untrusted input. It validates URLs, confines file writes, and wraps extracted content in XML delimiters before returning it to your host AI client, which performs summarisation using your existing subscription. Defense-in-depth controls lower risk without guaranteeing absolute prompt-injection immunity in downstream language models.
 
-</div>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/trust-boundary-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/trust-boundary-light.svg">
+  <img alt="Four-layer value-stepped trust boundary stack separating untrusted media inputs from acquisition containment, transcription and prompt-injection framing, and validated local Markdown notes" src="assets/trust-boundary-light.svg" width="840">
+</picture>
 
----
+## What It Solves
 
-## Above-the-Fold Demo
+Researchers, analysts, and learners who turn talks, podcasts, and screen recordings into study notes typically stitch together separate downloaders, transcript scrapers, frame extractors, and paid summarisation API keys. That manual pipeline slows down note-taking and exposes local files and credentials to untrusted media metadata.
 
-![reel-notes terminal demo showing media-downloader and sumtube CLI interfaces](assets/demo.gif)
+`reel-notes` runs as a single standalone stdio MCP server across Claude Code, Codex, and Antigravity CLI. Paste a YouTube URL, RSS feed, online clip, or local file path inside your chat client to generate a standalone `.md` summary note containing an Overview, Key Concepts, Detailed Summary, optional Code Snippets, Actionable Takeaways, a Timestamps Index, and a References table. Enable `with_atomics=true` to emit per-concept notes alongside the parent file. Plain Markdown is the default; add `--obsidian` only when you want YAML frontmatter, scoped `[[wikilinks]]`, and a `MOC` note.
 
-> Caption: `media-downloader` fetches and compresses a source video locally, and `sumtube` turns the recording into a timestamped plain-markdown note.
+## Security & Operational Guarantees
 
-<details>
-<summary>Reproduce this terminal recording locally with Charmbracelet VHS (assets/demo.tape)</summary>
-
-After installing `reel-notes` dependencies and [vhs](https://github.com/charmbracelet/vhs), regenerate [`assets/demo.gif`](assets/demo.gif) from [`assets/demo.tape`](assets/demo.tape):
-
-```bash
-vhs assets/demo.tape
-```
-
-Commands executed:
-1. `python3 plugins/media-downloader/scripts/download.py --help` — `media-downloader` (`0.1.2`) download & compression options
-2. `python3 plugins/sumtube/scripts/summarize.py --help` — `sumtube` (`0.2.0`) transcription, chunking, `--compact`, and `--visual` options
-
-</details>
-
----
-
-## Why reel-notes?
-
-Technical talks and walkthroughs lock code examples, architecture diagrams, and decisions inside linear video timelines. Watching at 2x speed still takes time and leaves nothing searchable.
-
-`reel-notes` separates media capture from LLM summarisation into two decoupled Python 3.10+ CLIs and Claude Code plugins. `media-downloader` wraps `yt-dlp` and `ffmpeg` with zero Python package dependencies and zero API keys, while `sumtube` sanitises and converts captions, audio, or video frames into clean, portable Markdown.
-
----
-
-## Key Features
-
-| Feature | What It Does | Why It Matters |
-|---|---|---|
-| **Decoupled 2-plugin design** | Runs `media-downloader` (`0.1.2`) and `sumtube` (`0.2.0`) independently or chained together. | Download from 1,000+ sites without an API key, or summarise local media offline from YouTube. |
-| **Four `sumtube` input paths** | Handles YouTube URLs, non-YouTube URLs, local video (`.mp4`, `.mov`, `.mkv`, `.webm`), and local audio (`.mp3`, `.m4a`, `.wav`, `.flac`, `.ogg`, `.aac`, `.opus`). | Direct audio inputs bypass `ffmpeg` completely up to Groq Whisper's 25 MB upload limit. |
-| **Multimodal `--visual` pass** | Extracts up to 100 `512px`-wide JPEG frames via `ffprobe`/`ffmpeg` and analyses them with `claude-sonnet-4-6`. | Captures slides, terminal demos, and diagrams that spoken transcripts miss. |
-| **Auto-visual signal detector** | Scans transcripts for 8 visual keywords and prompts for a visual re-run when 3 or more match. | Avoids Sonnet multimodal token costs on talking-head videos while flagging diagram-heavy talks. |
-| **Chunked & compact modes** | Splits transcripts over 4,000 words (`--max-chunk-words`) with 200-word overlap; `--compact` caps notes at 5 concepts and 3 takeaways. | Handles multi-hour lectures reliably and supports brief executive digests. |
-| **Hardened key & input boundary** | Loads `SUMTUBE_API_KEY` from process env or `~/.config/sumtube/.env` only, and flags common prompt-injection patterns in transcripts. | Prevents accidental `ANTHROPIC_API_KEY` billing fallback and warns readers when untrusted transcript text targets the model. |
-
----
+<table>
+  <tr>
+    <td width="50%"><strong>SSRF &amp; Pinned HTTPS</strong><br>Enforces HTTPS-only public DNS checks, 5-hop redirect caps, pinned TLS connections, and an ephemeral authenticated <code>127.0.0.1:0</code> CONNECT proxy for <code>yt-dlp</code>.</td>
+    <td width="50%"><strong>Path Containment &amp; Atomic Writes</strong><br>Walks path segments against symlinks, opens clips with <code>O_NOFOLLOW</code> and magic-byte checks, and commits <code>0600</code> files via <code>os.replace</code>.</td>
+  </tr>
+  <tr>
+    <td width="50%"><strong>Strict Schema &amp; Server-Owned Year</strong><br>Rejects host-supplied publication years (Rule R13) and unknown JSON fields; redacts dangerous URI schemes, spoofed tags, and external image URLs.</td>
+    <td width="50%"><strong>Bounded Caches &amp; Scrubbed Logs</strong><br>Caps transcript pages, extracted keyframes, and summary JSON size; sweeps expired caches at startup and scrubs secrets and query values from logs.</td>
+  </tr>
+</table>
 
 ## Quick Start
 
-Install, configure, and run `reel-notes` in three verified steps:
+1. **Install media binaries (and optional local transcription):**
 
-**1. Install system tools, Python dependencies, and Claude Code plugins**
+   Requires Python `>=3.11`, `yt-dlp`, and `ffmpeg` (which includes `ffprobe`) on `PATH`.
 
-```bash
-# macOS (use: sudo apt-get install -y ffmpeg && pip install yt-dlp on Linux)
-brew install ffmpeg yt-dlp
-pip install -r plugins/sumtube/requirements.txt
+   ```bash
+   brew install yt-dlp ffmpeg   # macOS (or: apt install yt-dlp ffmpeg on Linux)
+   pip install 'reel-notes[local-whisper]'   # optional offline Whisper extra
+   ```
 
-# Register the Claude Code marketplace and install both plugins
-claude plugin marketplace add .
-claude plugin install sumtube@reel-notes && claude plugin install media-downloader@reel-notes
-```
+2. **Register the stdio MCP server in your client config:**
 
-**2. Configure API keys and run preflight checks**
+   Automated PyPI publishing is gated behind the repository variable `ENABLE_PYPI_PUBLISH == 'true'`. Until a release is published to PyPI, install from a local checkout or a `.whl` / `.tar.gz` artifact attached to a [GitHub Release](https://github.com/devttyac/reel-notes/releases).
 
-Store `SUMTUBE_API_KEY` in your shell environment or `~/.config/sumtube/.env` (`chmod 600`). `sumtube` (`0.2.0`) intentionally ignores `ANTHROPIC_API_KEY` and `plugins/sumtube/.env`.
+   ```json
+   {
+     "mcpServers": {
+       "reel-notes": {
+         "command": "uvx",
+         "args": ["--from", "/path/to/reel-notes", "reel-notes"]
+       }
+     }
+   }
+   ```
 
-```bash
-export SUMTUBE_API_KEY="sk-ant-your-key"   # or put SUMTUBE_API_KEY=... in ~/.config/sumtube/.env
-export GROQ_API_KEY="gsk_your-key"         # optional: enables Groq Whisper fallback
+   Once published on PyPI, replace `args` with `["reel-notes"]`. For Antigravity CLI setup details, see [docs/antigravity-setup.md](docs/antigravity-setup.md).
 
-python3 plugins/media-downloader/scripts/setup.py --check
-python3 plugins/sumtube/scripts/setup.py --check
-```
+3. **Verify startup with `health()`:**
 
-**3. Download and summarise**
+   Call `health()` inside your MCP client to confirm binaries, writable XDG directories, and active audio egress settings:
 
-```bash
-# In Claude Code:
-/media-downloader https://www.youtube.com/watch?v=jNQXAC9IVRw
-/sumtube /absolute/path/to/media-downloader-output/<title>_compressed.mp4
+   ```json
+   {
+     "version": "2.0.0",
+     "ffmpeg": "ok",
+     "ffprobe": "ok",
+     "yt_dlp": "ok",
+     "whisper_backend": "auto",
+     "whisper_local_only": false,
+     "groq_key_configured": false,
+     "external_audio_egress": true,
+     "output_dir_ok": true,
+     "clips_dir_ok": true,
+     "cache_dir_writable": true,
+     "state_file": "unconfigured"
+   }
+   ```
 
-# Standalone Python CLIs (local file arguments must be absolute paths):
-python3 plugins/media-downloader/scripts/download.py https://www.youtube.com/watch?v=jNQXAC9IVRw
-python3 plugins/sumtube/scripts/summarize.py /absolute/path/to/media-downloader-output/<title>_compressed.mp4
-```
-
-Expected output:
-
-```text
-Preflight checks passed.
-...
-  Created plain note: /absolute/path/to/Me-at-the-zoo_compressed-Full/Me-at-the-zoo_compressed-Full.md
-Done. Note saved to: /absolute/path/to/Me-at-the-zoo_compressed-Full/Me-at-the-zoo_compressed-Full.md
-```
-
----
+   Then pass a YouTube URL to `get_transcript`, or run `download_media` -> `get_transcript` (plus optional `get_frames` for video) -> `get_summary_instructions` -> `save_note`.
 
 ## Architecture
 
+Each stdio tool call executes sequentially under a process lock while redirecting `stdout` to `stderr`, preventing protocol corruption. Startup creates `0700` XDG directories, initialises a `0600` rotating log (`1 MB x 3`), and sweeps expired transcript, frame, and metadata caches.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/pipeline-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/pipeline-light.svg">
+  <img alt="Three-column execution pipeline across the seven stdio MCP tools showing ingest and check, extract and frame, and validate and save with stdout JSON-RPC isolation and redacted 0600 logs" src="assets/pipeline-light.svg" width="840">
+</picture>
+
+<details>
+<summary>Mermaid sequence diagram source</summary>
+
 ```mermaid
-graph LR
-  accDescr: Left-to-right pipeline showing media-downloader (0.1.2) producing compressed MP4 files and sumtube (0.2.0) routing four input types through YouTube captions or Groq Whisper, applying prompt-injection sanitisation before Claude Haiku or optional Sonnet 4.6 visual analysis, and outputting a plain-markdown note.
-
-  subgraph MediaDownloader["media-downloader (0.1.2)"]
-    MD["yt-dlp + ffmpeg"] --> MP4["Compressed MP4"]
+sequenceDiagram
+  accDescr: User link passes through host AI client, 7-tool stdio reel-notes MCP server, pinned media acquisition or Whisper transcription, sanitiser and schema checks, and atomic local Markdown note storage.
+  participant User as User
+  participant Host as Host AI Client
+  participant MCP as reel-notes MCP
+  participant Net as Media or Whisper
+  participant Guard as Sanitiser and Schema
+  participant Disk as Local Notes Disk
+  User->>Host: Paste link or path
+  Host->>MCP: health / list_pending
+  MCP-->>Host: Status and queue entries
+  opt Non-YouTube or RSS
+    Host->>MCP: download_media(url, mode)
+    MCP->>Net: Pinned HTTPS or proxy
+    Net-->>MCP: Media stream
+    MCP->>Disk: Save 0600 clip
+    MCP-->>Host: file_path and metadata
   end
-
-  subgraph SumTube["sumtube (0.2.0)"]
-    YT["YouTube URL"] --> Cap["YouTube Captions"]
-    YT -. "fallback" .-> Whisper["Groq Whisper"]
-    Web["Non-YouTube URL"] -->|"yt-dlp audio"| Whisper
-    Vid["Local Video"] -->|"ffmpeg audio"| Whisper
-    Aud["Local Audio <=25 MB"] --> Whisper
-    Cap --> San["Prompt-Injection Sanitiser"]
-    Whisper --> San
-    San --> Haiku["Claude Haiku"]
-    YT -. "--visual" .-> Sonnet["Claude Sonnet 4.6"]
-    Vid -. "--visual" .-> Sonnet
-    Haiku --> Note["Plain-Markdown Note"]
-    Sonnet --> Note
+  Host->>MCP: get_transcript(source)
+  MCP->>Net: Captions or Whisper
+  Net-->>MCP: Raw transcript text
+  MCP->>Guard: Strip, redact, XML frame
+  Guard-->>MCP: Bounded framed page
+  MCP-->>Host: Paginated transcript
+  opt Video frames requested
+    Host->>MCP: get_frames(source)
+    MCP->>Disk: Extract 512px JPEGs
+    MCP-->>Host: Bounded frame page
   end
-
-  MP4 -.-> Vid
+  Host->>MCP: get_summary_instructions(id)
+  MCP-->>Host: Rules and JSON schema
+  Host->>Host: Synthesise summary JSON
+  Host->>MCP: save_note(id, summary)
+  MCP->>Guard: Validate schema and R13
+  Guard-->>MCP: Approved note payload
+  MCP->>Disk: Atomic 0600 Markdown write
+  MCP-->>Host: Saved file paths
+  Host-->>User: Deliver note summary
 ```
 
-*Diagram caption: Decoupled pipeline from `media-downloader` (`yt-dlp` + `ffmpeg`) and four `sumtube` (`0.2.0`) ingestion paths through prompt-injection sanitisation into Claude summarisation and plain Markdown output.*
-
-1. **Media Capture (`media-downloader`):** `download.py` validates either an `https://` URL or an existing absolute local file path, checks free disk space (warning below 500 MB), downloads URLs via `yt-dlp` (`--no-playlist`), and optionally compresses video to H.264/AAC MP4 (`_compressed.mp4`) using `ffmpeg`. Because `--quality` defaults to `None`, `download.py` omits `--format` unless you specify one.
-2. **Four-Path Ingestion (`sumtube`):** `transcript.py` classifies each input before requiring `SUMTUBE_API_KEY` so invalid paths fail immediately:
-   - **YouTube URLs:** Fetches captions via `youtube-transcript-api`; falls back to `yt-dlp` audio download plus Groq `whisper-large-v3` if captions are unavailable.
-   - **Non-YouTube `http(s)://` URLs:** Downloads MP3 audio via `yt-dlp` and transcribes through Groq Whisper.
-   - **Local video files (`.mp4`, `.mov`, `.mkv`, `.webm`):** Extracts mono 64k MP3 audio with `ffmpeg` (enforcing the 25 MB Groq limit) and transcribes via Whisper.
-   - **Local audio files (`.mp3`, `.m4a`, `.wav`, `.flac`, `.ogg`, `.aac`, `.opus`):** Skips `ffmpeg`, enforces the 25 MB cap, and sends the audio straight to Whisper.
-3. **Sanitisation, Summarisation & Language Pinning:** `summariser.py` runs `_sanitise_transcript` (control-char and fixed-point closing-tag stripping, role-tag/token/URL-image replacement, Unicode-normalised fuzzy override detection, and Base64 payload flagging), chunks long inputs above `--max-chunk-words` (default `4000`), verifies a key via `_require_anthropic_key`, and calls `claude-haiku-4-5-20251001` (or `claude-sonnet-4-6` when `--visual` sends up to 100 `512px` JPEG frames). Pass `--language` or set `SUMTUBE_WHISPER_LANGUAGE` to pin Whisper's language instead of relying on auto-detection.
-4. **Plain-Markdown Rendering:** `output.py` writes a single portable Markdown note per run with an overview, timestamped key concepts, detailed summary, takeaways, code snippets, timestamp index, and related links—no YAML frontmatter and no `[[wikilinks]]`.
-
-<details>
-<summary>CLI flags: summarize.py and download.py</summary>
-
-### `plugins/sumtube/scripts/summarize.py`
-
-| Flag | Default | Purpose |
-|---|---|---|
-| `url` | Required | YouTube URL, non-YouTube `http(s)://` URL, or absolute local video/audio file path. |
-| `--output`, `-o` | `.` | Output directory for generated note folders. |
-| `--model`, `-m` | `claude-haiku-4-5-20251001` | Claude model ID for text summarisation (`--visual` uses `claude-sonnet-4-6`). |
-| `--api-key` | `None` | Anthropic API key; lookup order: `--api-key` -> `SUMTUBE_API_KEY` (process env) -> `~/.config/sumtube/.env`. `ANTHROPIC_API_KEY` and `plugins/sumtube/.env` are not read. |
-| `--max-chunk-words` | `4000` | Maximum words per transcript chunk before multi-chunk consolidation (200-word overlap). |
-| `--compact`, `-c` | `False` | Shorter note: max 5 key concepts, 2-paragraph detailed summary, and max 3 takeaways. |
-| `--transcript-only` | `False` | Extract and print the timestamped transcript without calling Claude. |
-| `--language` | `None` | ISO-639-1 language hint for Groq Whisper (e.g., `en`); overrides `SUMTUBE_WHISPER_LANGUAGE`. |
-| `--force`, `-f` | `False` | Re-process YouTube videos even if recorded in `plugins/sumtube/scripts/.history.json`. |
-| `--no-obsidian` | `False` | Compatibility no-op; output is always plain Markdown. |
-| `--visual` | `False` | Extract up to 100 `512px` JPEG frames and run multimodal summarisation with `claude-sonnet-4-6`. |
-
-### `plugins/media-downloader/scripts/download.py`
-
-| Flag | Default | Purpose |
-|---|---|---|
-| `source` | Required | `https://` URL to download or absolute path to an existing local file. |
-| `--output` | `./media-downloader-output` | Output directory for downloaded and compressed files. |
-| `--no-compress` | `False` | Skip `ffmpeg` H.264/AAC compression and keep the source file. |
-| `--quality` | `None` | Optional `yt-dlp --format` selector for URL downloads; omitted when `None`. |
+*End-to-end stdio MCP execution flow across all seven `reel-notes` tools with stdout JSON-RPC isolation, XML prompt-injection framing, server-owned publication year locking, and atomic `0600` disk writes.*
 
 </details>
 
-<details>
-<summary>Environment variables and key resolution</summary>
-
-| Variable | Plugin(s) | Purpose |
-|---|---|---|
-| `SUMTUBE_API_KEY` | `sumtube` | Required Anthropic API key (overridden only by `--api-key`). Loaded from process env first, then `~/.config/sumtube/.env` via `plugins/sumtube/scripts/key_loader.py`. |
-| `GROQ_API_KEY` | `sumtube` | Optional Groq API key required for Whisper transcription fallback and local media files (process env or `~/.config/sumtube/.env`). |
-| `SUMTUBE_WHISPER_LANGUAGE` | `sumtube` | Optional ISO-639-1 language hint for Whisper; overridden by `--language`. |
-| `SUMTUBE_LOG_FILE` | `sumtube` | Rotating structured log file path (`1 MB`, 3 backups; default: `./sumtube-run.log`). |
-| `SUMTUBE_COOKIES_FILE` | `sumtube` | Path to a Netscape `cookies.txt` file for `yt-dlp` fallback/visual downloads. |
-| `SUMTUBE_COOKIES_FROM_BROWSER` | `sumtube` | Browser name for `yt-dlp --cookies-from-browser` (checked after cookies file). |
-| `MEDIA_DOWNLOADER_COOKIES_FILE` | `media-downloader` | Path to a `cookies.txt` file for `download.py` (highest precedence). |
-| `MEDIA_DOWNLOADER_COOKIES_FROM_BROWSER` | `media-downloader` | Browser name for `download.py --cookies-from-browser` (checked after cookies file). |
-| `YTDLP_COOKIES_FILE` | Both | Shared fallback `cookies.txt` path when plugin-specific file variables are unset. |
-| `YTDLP_COOKIES_FROM_BROWSER` | Both | Shared fallback browser name when cookie files and plugin-specific browser variables are unset. |
-| `REEL_NOTES_RUN_YOUTUBE_LIVE` | Test suite | Set to `1` to enable `@pytest.mark.youtube` live E2E tests locally. |
-
-`sumtube` `0.2.0` removes `ANTHROPIC_API_KEY` fallback and `plugins/sumtube/.env` loading; both are intentionally ignored.
-
-</details>
+## Reference and Configuration
 
 <details>
-<summary>Verification suites and distribution channels</summary>
+<summary>MCP tools, transcription backends, safeguards, CLI/env options, and CI</summary>
 
-### Automated Test Suites
+### MCP Tools (7)
 
-| Suite | Command | Scope |
+| Tool | Purpose |
+|---|---|
+| `health()` | Reports versions, `ffmpeg`/`ffprobe`/`yt-dlp` status, Whisper mode, `external_audio_egress`, directory writability, and `state_file` status. |
+| `list_pending()` | Lists up to 10 queued entries from an optional advisory-locked `--state-file` JSON queue. |
+| `download_media(url, mode="video")` | Downloads HTTPS media or `defusedxml`-parsed RSS enclosures into `clips_dir`, normalises `.mp4`/`.mp3`, and writes a `0600` metadata sidecar. DRM streams fail closed with `DRM_PROTECTED`. |
+| `get_transcript(source, page=1, mode="full", force=False)` | Accepts a YouTube URL, local `file_path`, `queue:<id>`, or a cached `source_id` (when `force=False`). Returns bounded pages (`<=4,000` words / `<=28,000` chars) wrapped in `<transcript_content>` and `<video_metadata>`. |
+| `get_summary_instructions(source_id)` | Returns platform-aware rules, `obsidian_mode`, sanitisation flags, and the strict JSON schema example. |
+| `get_frames(source, page=1, max_frames=None)` | Extracts up to `100` `512px` JPEGs (`<=20`/page, `<=512 KB`/frame, `<=10 MB`/page) via whitelisted `ffmpeg` (`file,pipe` protocols only) wrapped in `<video_frames>`. |
+| `save_note(source_id, summary, with_atomics=False, force=False)` | Validates `<=200 KB` JSON against `note_schema.py`, checks duplicates and collisions, neutralises unsafe URIs/images, writes atomic Markdown, and updates `history.json` (plus `--state-file` when configured). |
+
+### Transcription Backends & Audio Egress
+
+- **`auto` (default):** Tries YouTube captions first, then falls back to a configured loopback keygate proxy (if its `/health` reports `present`), direct Groq (if a Groq key is configured), or `local-whisper`. Note that `health()` reports `external_audio_egress: true` whenever `whisper_backend` is `auto`, even when captions or local Whisper handle the request without uploading audio.
+- **`captions-only`:** Uses `youtube-transcript-api` only (`external_audio_egress: false`). Returns `CAPTIONS_UNAVAILABLE` if captions are missing.
+- **`local-whisper`:** Runs `faster-whisper` offline (`external_audio_egress: false`) with 13 allowlisted models and optional `--whisper-local-only`.
+- **`groq` / loopback keygate proxy:** Uploads extracted audio (`<=25 MB`, `<=7,200s`, `120s` timeout; `external_audio_egress: true`). The loopback proxy validator accepts only `http://127.0.0.1`, `localhost`, or `[::1]` with an explicit port.
+
+### Key Isolation & Local Containment
+
+- **Key isolation:** `reel-notes` never reads `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, or repository `.env` files. Only allowlisted Groq variables or `~/.config/reel-notes/.env` (`0600`) are checked when direct Groq transcription is used.
+- **External media & macOS `/private/tmp/...`:** By default, local files outside `clips_dir` fail with `OUTSIDE_CLIPS`. Passing `--allow-external-media` permits regular non-symlink files verified by container magic bytes and logs basename-only references. Because every path segment from `/` is checked for symlinks on external media, `/tmp/...` fails as `SYMLINK` on macOS while `/private/tmp/...` passes (configured directories allow macOS depth-1 `/tmp` and `/var` symlinks).
+- **Cache TTL sweeps:** Startup prunes `transcripts/` (`24h`, `200` files, `100 MB`), `frames/` (`2h`, `8` dirs), and `media-meta/` (`7d`, `200` files).
+
+### CLI Flags & Environment Variables
+
+Flags override `REEL_NOTES_*` environment variables, which override portable XDG defaults (`~/.local/share/reel-notes`, `~/.cache/reel-notes`, `~/.config/reel-notes`).
+
+| Flag | Env Var | Default / Bounds |
 |---|---|---|
-| Offline E2E & smoke | `pytest tests/e2e -m "not live and not paid" -v` | Manifest validation, failure modes, flag parsing, key detection, and local `zoo.webm` compression. |
-| E2E key-detection checks | `pytest tests/e2e/test_conftest_key_detection.py -v` | Offline validation of `conftest.py` key detection across process env and `~/.config/sumtube/.env`. |
-| `sumtube` unit tests | `pytest plugins/sumtube/tests -v` | Public `sumtube` helpers, cookie precedence, 8-keyword `_signal_scan`, and injection hardening. |
-| Injection-hardening boundary | `pytest plugins/sumtube/tests/test_injection_hardening.py -v` | Offline keyless boundary suite covering key location, `_require_anthropic_key`, 11 smoke-test payloads, benign/hex-hash preservation, and `FLAGGED_NOTE_WARNING`. |
-| `media-downloader` unit tests | `pytest plugins/media-downloader/tests -v` | Input validation, compression, and cookie flag injection. |
-| Live (free) E2E | `pytest tests/e2e -m "live and not paid" -v` | Network checks without Anthropic or Groq credit spend. |
-| Live + paid E2E | `pytest tests/e2e -m "live and paid" -v` | End-to-end live transcription and Claude summarisation checks. |
+| `--output-dir`, `--clips-dir` | `REEL_NOTES_OUTPUT_DIR`, `REEL_NOTES_CLIPS_DIR` | `$XDG_DATA_HOME/reel-notes/{notes,clips}` |
+| `--cache-dir`, `--config-dir` | `REEL_NOTES_CACHE_DIR`, `REEL_NOTES_CONFIG_DIR` | `$XDG_CACHE_HOME/reel-notes`, `$XDG_CONFIG_HOME/reel-notes` |
+| `--history-file`, `--log-file`, `--state-file` | `REEL_NOTES_HISTORY_FILE`, `REEL_NOTES_LOG_FILE`, `REEL_NOTES_STATE_FILE` | `<cache_dir>/history.json`, `<cache_dir>/reel-notes.log`, unconfigured |
+| `--obsidian`, `--allow-external-media`, `--allow-browser-cookies` | Matching `REEL_NOTES_*` flags | `false` |
+| `--whisper-backend`, `--whisper-model`, `--whisper-local-only` | Matching `REEL_NOTES_*` flags | `auto`, `whisper-large-v3-turbo`, `false` |
+| `--keygate-url` | `REEL_NOTES_KEYGATE_URL` | `http://127.0.0.1:4195` (loopback HTTP + port) |
+| `--max-filesize-mb`, `--download-timeout` | Matching `REEL_NOTES_*` flags | `500` (`1..2048`), `300` (`10..1800`) |
+| `--rss-max-bytes`, `--min-free-disk-mb` | Matching `REEL_NOTES_*` flags | `5242880` (`65536..20971520`), `500` (`100..10240`) |
+| `--ytdlp-path`, `--ffmpeg-path`, `--ffprobe-path` | Matching `REEL_NOTES_*` flags | `shutil.which` |
+| *(env only)* | `REEL_NOTES_COOKIES_FILE`, `REEL_NOTES_COOKIES_FROM_BROWSER` | `None` (browser cookies require `--allow-browser-cookies`) |
+| *(env only)* | `REEL_NOTES_GROQ_API_KEY`, `GROQ_API_KEY` | `None` (allowlisted for Groq backend only) |
 
-### Distribution Channels
+### CI Workflows
 
-- **GitHub Repository & Releases:** Tagged `v*` releases run `scripts/build-skills.sh` to attach `dist/sumtube.skill` and `dist/media-downloader.skill`.
-- **Claude Code Plugin Marketplace:** Defined in `.claude-plugin/marketplace.json`.
-- **Codex Manifest:** Defined in `.codex-plugin/plugin.json`.
-- **Not published to PyPI, npm, or Docker.**
+- [`.github/workflows/pi-boundaries.yml`](.github/workflows/pi-boundaries.yml): Runs offline prompt-injection boundary smoke tests, offline `pytest`, and `scripts/check_static_leaks.py` on Python `3.12`.
+- [`.github/workflows/release.yml`](.github/workflows/release.yml): Builds `.whl`, `.tar.gz`, and `.skill` release artifacts, runs offline tests and leak checks on Python `3.12`, and gates PyPI OIDC publishing on `ENABLE_PYPI_PUBLISH == 'true'`.
 
 </details>
-
----
-
-## Security & Reliability
-
-`reel-notes` treats transcripts, filenames, and remote URLs as untrusted inputs:
-
-- **Subprocess safety:** Every `yt-dlp`, `ffmpeg`, and `ffprobe` call runs with `shell=False` and list-form arguments. `transcript.py` rejects `../`, `//`, null bytes, and shell metacharacters before invoking `ffmpeg`.
-- **Path containment:** `output.py` verifies via `os.path.realpath` that generated note directories remain inside the requested `--output` directory.
-- **Prompt-injection hardening (`sumtube 0.2.0`):** `summariser.py` sanitises untrusted transcript text before wrapping transcripts in `<transcript_content>` and frames in `<video_frames>`:
-  - Strips ASCII control characters (retaining `\t` and `\n`) and runs fixed-point removal of closing delimiter tags (`</transcript_content>`, `</video_frames>`) until unchanged so split or nested tags cannot exit the wrapper early.
-  - Replaces chat-template tokens (`</s>`, `<|im_end|>`, `<|im_start|>`, `<|endoftext|>`), line-leading `system:` prefixes, fake role/instruction tags (`<system_instruction>`, `</user_input>`, etc.), and external `http(s)://` Markdown images with `[SumTube flagged: text addressed to an AI was removed]`.
-  - Runs Unicode-normalised fuzzy override detection (`_normalise_for_matching` applies NFKC, strips invisible `Cf` format characters, collapses letter-spaced smuggling, and lowercases) with `difflib.SequenceMatcher` at a `0.85` similarity threshold, replacing flagged spans while keeping unflagged original wording intact.
-  - Flags Base64 runs of `>= 80` characters as `[SumTube flagged: encoded block of {n} characters removed]`, while excluding hex-only checksums and digests.
-  - Prepends `FLAGGED_NOTE_WARNING` (`"This video's transcript contained text addressed to an AI. SumTube flagged it, and this note does not follow it."`) deterministically once to `overview` across every path (single, chunked, compact, and visual) whenever any span was flagged, backed by a `SYSTEM_PROMPT` non-compliance rule. This filter targets common injection variants and is not a guarantee against paraphrases, other languages, or homoglyphs; benign videos quoting attack phrases also trigger the warning.
-- **Breaking key location, lookup order & `0.1.x` migration (`sumtube 0.2.0`):**
-  - `summarize.py` resolves Anthropic credentials strictly as `--api-key` -> `SUMTUBE_API_KEY` (process env) -> `~/.config/sumtube/.env` (`plugins/sumtube/scripts/key_loader.py`).
-  - `ANTHROPIC_API_KEY` and `plugins/sumtube/.env` are **intentionally ignored** everywhere in `sumtube`; `summariser.py` `_require_anthropic_key` rejects missing keys before creating an `Anthropic` client, blocking the `anthropic` SDK's implicit `ANTHROPIC_API_KEY` environment fallback.
-  - Both `plugins/sumtube/scripts/setup.py --check` and the `SessionStart` hook (`plugins/sumtube/hooks/scripts/check-setup.sh`, invoked via quoted `"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/check-setup.sh"` in `plugins/sumtube/hooks/hooks.json`) verify `SUMTUBE_API_KEY` in process env or `~/.config/sumtube/.env`.
-  - **Migrating from `0.1.x`:** Run `mkdir -p ~/.config/sumtube && mv plugins/sumtube/.env ~/.config/sumtube/.env`, rename `ANTHROPIC_API_KEY` to `SUMTUBE_API_KEY` inside that file, set `chmod 600 ~/.config/sumtube/.env`, update any shell exports to `SUMTUBE_API_KEY`, and verify with `python3 plugins/sumtube/scripts/setup.py --check`.
-- **YouTube bot-gate authentication:** When YouTube requests sign-in verification, supply a `cookies.txt` file or browser name via the `*_COOKIES_FILE` or `*_COOKIES_FROM_BROWSER` environment variables.
-
----
 
 ## FAQ
 
-<details>
-<summary>Why does summarize.py accept --no-obsidian if the output is always plain Markdown?</summary>
+**Do I need an OpenAI or Anthropic API key?**
+No. Your MCP host client summarises the sanitised transcript and optional keyframes using your existing subscription.
 
-`--no-obsidian` is retained as a compatibility flag and acts as a deliberate no-op. `output.py` always renders portable plain Markdown without YAML frontmatter or `[[wikilinks]]`.
+**Does `auto` mode guarantee zero audio uploads?**
+No. `auto` checks captions first, then falls back to configured Whisper backends, so `health()` reports `external_audio_egress: true`. Set `--whisper-backend captions-only` or `--whisper-backend local-whisper` to prohibit audio egress.
 
-</details>
+**Why does `save_note` reject a `year` field from the model?**
+Rule R13 enforces server-owned publication years verified from source metadata (`1990` through the current year), preventing fabricated dates.
 
-<details>
-<summary>Why does sumtube ignore ANTHROPIC_API_KEY and plugins/sumtube/.env in 0.2.0?</summary>
-
-Claude Code's sandbox injects an empty `ANTHROPIC_API_KEY` into child processes, and the `anthropic` Python SDK silently reads `ANTHROPIC_API_KEY` when no key is passed—which can switch a Claude Code subscriber to API billing if set. In `0.2.0`, `_require_anthropic_key` in `summariser.py` blocks that fallback, `plugins/sumtube/scripts/key_loader.py` reads `~/.config/sumtube/.env` outside the plugin folder (after process env), and both `plugins/sumtube/scripts/setup.py --check` and `plugins/sumtube/hooks/scripts/check-setup.sh` (quoted via `"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/check-setup.sh"` in `plugins/sumtube/hooks/hooks.json`) check `SUMTUBE_API_KEY` only.
-
-</details>
-
-<details>
-<summary>What happens when extracted audio exceeds 25 MB or visual keywords appear?</summary>
-
-`transcript.py` enforces Groq Whisper's 25 MB (`26,214,400` bytes) upload limit on both `ffmpeg`-extracted MP3s and direct local audio files, raising `AudioFileTooLargeError` before upload. Separately, if you run without `--visual` and the transcript contains at least 3 of the 8 visual signal keywords (`diagram`, `architecture`, `code`, `slide`, `screen`, `demo`, `let me show`, `as you can see`), `summarize.py` prompts `[y/N]` to re-run with `claude-sonnet-4-6`.
-
-</details>
-
----
+**Can it process DRM-protected streams?**
+No. Protected streams fail closed with `DRM_PROTECTED`.
 
 ## Contributing
 
-1. Fork `devttyac/reel-notes` and create a feature branch (`git checkout -b feat/your-change`).
-2. Run the offline verification suites before opening a pull request:
-   - `pytest tests/e2e -m "not live and not paid" -v`
-   - `pytest plugins/sumtube/tests -v`
-   - `pytest plugins/media-downloader/tests -v`
-3. Open a pull request describing the change, affected plugin(s), and observed test output.
+1. Fork the repository and install dev dependencies: `python -m pip install -e ".[dev]" build`.
+2. Run offline verification before opening a pull request:
+
+   ```bash
+   python -m pytest tests --ignore=tests/e2e -m "not live and not paid" -v
+   python -m build && bash scripts/build-skills.sh
+   python scripts/check_static_leaks.py --dist-dir dist
+   ```
+
+3. Keep changes synthetic-only—never commit real API keys, cookies, or private recordings.
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE). See [Security](SECURITY.md) for supported versions and GitHub Private Vulnerability Reporting (note that `SECURITY.md` and `docs/antigravity-setup.md` live in the GitHub repository and are excluded from the sdist archive).
+
+<!-- readme-craft:style=blueprint-spec palette=slate-indigo-amber layout=left-aligned-stack-bento diagram=layer-stack-sequence -->

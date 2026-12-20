@@ -1,0 +1,60 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "reel-notes"
+version = "2.0.0"
+description = "Standalone vault-decoupled 7-tool stdio MCP server for downloading, transcribing, inspecting frames, and rendering notes from online media and local clips."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "mcp>=1.26.0",
+    "youtube-transcript-api>=1.2.4",
+    "defusedxml>=0.7.1",
+    "python-dotenv>=1.0.1",
+]
+
+[project.optional-dependencies]
+local-whisper = [
+    "faster-whisper>=1.1.0,<2.0.0",
+]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+reel-notes = "reel_notes.mcp_server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/reel_notes"]
+
+[tool.hatch.build.targets.sdist]
+only-include = [
+    "src/reel_notes",
+    "skills",
+    "pyproject.toml",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+]
+exclude = [
+    "tests",
+    "tests/**",
+    ".venv",
+    ".venv/**",
+    ".env",
+    ".env.*",
+    "dist",
+    "dist/**",
+    "plugins",
+    "plugins/**",
+    "**/__pycache__",
+    "**/__pycache__/**",
+    "**/*.pyc",
+    "**/*.pyo",
+    "**/.pytest_cache",
+    "**/.pytest_cache/**",
+    "**/.DS_Store",
+]

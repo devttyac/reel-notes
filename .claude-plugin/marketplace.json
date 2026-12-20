@@ -6,16 +6,11 @@
   },
   "plugins": [
     {
-      "name": "sumtube",
-      "source": "./plugins/sumtube",
+      "name": "reel-notes",
+      "source": "./",
+      "version": "2.0.0",
       "category": "productivity",
-      "description": "Summarise any video into structured notes"
-    },
-    {
-      "name": "media-downloader",
-      "source": "./plugins/media-downloader",
-      "category": "productivity",
-      "description": "Download any video from 1,000+ sites"
+      "description": "Standalone 7-tool stdio MCP server for downloading, transcribing, inspecting frames, and rendering notes from online media and local clips."
     }
   ]
 }
