@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- **Filter non-ERROR MCP SDK handshake noise from rotating logs (`src/reel_notes/mcp_server.py`):** `_ReelNotesLogFilter` drops `levelno < logging.ERROR` records from `mcp`/`mcp.*` loggers and from `root` records originating inside `/mcp/` (catching `mcp.shared.session`'s root-logged `logging.warning(...)` validation dumps on newer `server/discover` probes and pre-init `notifications/roots/list_changed`). `configure_logging()` also sets `logging.getLogger("mcp").setLevel(logging.ERROR)`. `ERROR`/`CRITICAL` events and all `reel_notes.*` logs remain intact.
+- **Ignore rotated log backups (`.gitignore`):** Added `*.log.*` alongside `*.log`.
+- **Regression test (`tests/test_health_and_config.py`):** Added `test_mcp_sdk_non_error_logs_filtered_from_run_log`.
+
 ## v2.0.0 — 2026-12-17
 
 Standalone, vault-decoupled 7-tool stdio MCP server (`reel-notes` / `uvx reel-notes`, Python >= 3.11) replacing the v1 two-plugin shell architecture.

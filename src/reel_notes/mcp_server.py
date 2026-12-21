@@ -104,6 +104,12 @@ class _ReelNotesLogFilter(logging.Filter):
     """Populate structured log fields and scrub message/detail tokens before formatting."""
 
     def filter(self, record: logging.LogRecord) -> bool:
+        if record.levelno < logging.ERROR:
+            if record.name == "mcp" or record.name.startswith("mcp."):
+                return False
+            pathname = (record.pathname or "").replace("\\", "/")
+            if record.name == "root" and "/mcp/" in pathname:
+                return False
         if not hasattr(record, "source_type"):
             record.source_type = "-"
         if not hasattr(record, "api"):
@@ -164,6 +170,7 @@ def configure_logging(log_file: Path) -> logging.Logger:
     stderr_handler.addFilter(log_filter)
     root.addHandler(stderr_handler)
     root.setLevel(logging.INFO)
+    logging.getLogger("mcp").setLevel(logging.ERROR)
 
     try:
         if log_file.is_symlink():
