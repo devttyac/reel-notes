@@ -464,3 +464,56 @@ def test_sdist_excludes_tests_and_static_leak_scanner_rejects_tests_in_sdist(tmp
     empty_repo.mkdir()
     (empty_repo / "README.md").write_text("# Reel Notes\n", encoding="utf-8")
     assert scanner.main(["--repo-root", str(empty_repo), "--dist-dir", str(dirty_dist), "--require-dist"]) == 1
+
+
+def test_mcp_sdk_non_error_logs_filtered_from_run_log(tmp_path: Path) -> None:
+    """Suppress non-ERROR MCP SDK handshake chatter (including root-logged warnings) while keeping errors and app logs."""
+    log_file = tmp_path / "reel-notes.log"
+    root = logging.getLogger()
+    mcp_logger = logging.getLogger("mcp")
+    old_mcp_level = mcp_logger.level
+    try:
+        mcp_server.configure_logging(log_file)
+        assert mcp_logger.level == logging.ERROR
+
+        logging.getLogger("mcp.server.lowlevel.server").info("Processing request of type ListToolsRequest")
+        root_warn = logging.LogRecord(
+            name="root",
+            level=logging.WARNING,
+            pathname="/venv/lib/python3.14/site-packages/mcp/shared/session.py",
+            lineno=1,
+            msg="Failed to validate request: 31 validation errors",
+            args=(),
+            exc_info=None,
+        )
+        root.handle(root_warn)
+
+        root_err = logging.LogRecord(
+            name="root",
+            level=logging.ERROR,
+            pathname="/venv/lib/python3.14/site-packages/mcp/shared/session.py",
+            lineno=1,
+            msg="Unhandled MCP session error",
+            args=(),
+            exc_info=None,
+        )
+        root.handle(root_err)
+
+        app_logger = logging.getLogger("reel_notes.mcp_server")
+        app_logger.info("tool=health outcome=ok")
+        app_logger.warning("ReelNotes warning kept")
+
+        for handler in root.handlers:
+            handler.flush()
+
+        content = log_file.read_text(encoding="utf-8")
+        assert "Processing request of type ListToolsRequest" not in content
+        assert "Failed to validate request: 31 validation errors" not in content
+        assert "Unhandled MCP session error" in content
+        assert "tool=health outcome=ok" in content
+        assert "ReelNotes warning kept" in content
+    finally:
+        for handler in list(root.handlers):
+            root.removeHandler(handler)
+            handler.close()
+        mcp_logger.setLevel(old_mcp_level)

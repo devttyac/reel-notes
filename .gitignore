@@ -9,4 +9,5 @@ dist/
 !*.env.example
 *.pyc
 *.log
+*.log.*
 .history.json
