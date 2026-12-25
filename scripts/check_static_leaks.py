@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Static leak and archive hygiene scanner for Reel-Notes v2 (TC-16, TC-18).
+"""Static leak and archive hygiene scanner for Reel-Notes v2.
 
 Scans the repository tree and optional built wheel/sdist/.skill archives for:
-- Private vault paths and workspace identifiers
+- Host OS home-directory paths (macOS, Linux, Windows)
 - Real-shaped credential tokens (gsk_*, sk-*) outside test fixtures
 - Dot-env (.env*) files and hardcoded *_API_KEY assignments
 - Unapproved llm-keygate references in client manifests/CI/Antigravity docs
@@ -19,21 +19,12 @@ import tarfile
 import zipfile
 
 
-# Construct patterns via concatenation so this scanner never self-matches.
-_VAULT_HOME = "/Users/" + "aaronchan"
-_VAULT_DOCS = _VAULT_HOME + "/Documents"
-_VAULT_WORKSPACE = "Agent" + "OS"
-_PRIVATE_PROJECT_DIR = "YOUTUBE-" + "SUMMARIZER-WORKFLOW"
-_PRIVATE_PKG_DIR = "youtube-" + "summarizer/"
-_KEYGATE_NAME = "llm-" + "keygate"
-
-_ALWAYS_FORBIDDEN_LITERALS: tuple[str, ...] = (
-    _VAULT_DOCS,
-    _VAULT_HOME,
-    _VAULT_WORKSPACE,
-    _PRIVATE_PROJECT_DIR,
-    _PRIVATE_PKG_DIR,
+# Generic structural OS home-path detector (macOS, Linux, Windows).
+_HOME_PATH_RE = re.compile(
+    r"(?<![A-Za-z0-9._-])(?:/Users/|/home/)[A-Za-z0-9._-]+|"
+    r"(?<![A-Za-z0-9._-])[A-Za-z]:(?:\\+|/)Users(?:\\+|/)[A-Za-z0-9._-]+"
 )
+_KEYGATE_NAME = "llm-" + "keygate"
 
 _GSK_TOKEN_RE = re.compile(r"\bgsk" + r"_([A-Za-z0-9_-]{6,})\b")
 _SK_TOKEN_RE = re.compile(r"\bsk" + r"-((?:ant-|proj-)?[A-Za-z0-9_-]{6,})\b")
@@ -130,9 +121,8 @@ def _is_doc_placeholder(val: str) -> bool:
 def _scan_text(rel_path: str, text: str, *, in_test_file: bool, check_keygate: bool) -> list[str]:
     findings: list[str] = []
     for lineno, line in enumerate(text.splitlines(), start=1):
-        for literal in _ALWAYS_FORBIDDEN_LITERALS:
-            if literal in line:
-                findings.append(f"{rel_path}:{lineno}: forbidden private reference {literal!r}")
+        for match in _HOME_PATH_RE.finditer(line):
+            findings.append(f"{rel_path}:{lineno}: forbidden host home path {match.group(0)!r}")
 
         if check_keygate and _KEYGATE_NAME in line:
             findings.append(f"{rel_path}:{lineno}: disallowed {_KEYGATE_NAME!r} reference in surface")
@@ -154,7 +144,7 @@ def _scan_text(rel_path: str, text: str, *, in_test_file: bool, check_keygate: b
 
 
 def scan_repository(repo_root: Path) -> list[str]:
-    """Scan tracked/working repository tree for private vault paths, secrets, and .env files."""
+    """Scan tracked/working repository tree for host home paths, secrets, and .env files."""
     findings: list[str] = []
     root = repo_root.resolve()
 

@@ -1,4 +1,4 @@
-"""SL-1 MCP server, 7-tool schema (SD-C1), non-Obsidian health, and scrubbing tests (TC-1, TC-2, TC-8)."""
+"""MCP server, 7-tool schema, non-Obsidian health, and scrubbing tests."""
 
 from __future__ import annotations
 
@@ -87,8 +87,8 @@ def _extract_result_dict(res: object) -> dict:
     raise AssertionError(f"Unexpected call_tool result shape: {res!r}")
 
 
-def test_tools_list_exact_seven_and_sd_c1_schema(isolated_settings) -> None:
-    """TC-1 & SD-C1: Register exact 7 tools, locked get_frames schema, 0 cookie/metadata args."""
+def test_tools_list_exact_seven_and_locked_schema(isolated_settings) -> None:
+    """Register exact 7 tools, locked get_frames schema, 0 cookie/metadata args."""
     server = create_server(isolated_settings)
     tools = asyncio.run(server.list_tools())
     by_name = {t.name: t for t in tools}
@@ -103,7 +103,7 @@ def test_tools_list_exact_seven_and_sd_c1_schema(isolated_settings) -> None:
         "download_media",
     }
 
-    # SD-C1 locked get_frames(source: str, page: int = 1, max_frames: int | None = None) -> list
+    # Locked get_frames(source: str, page: int = 1, max_frames: int | None = None) -> list
     gf_props = _tool_schema(by_name["get_frames"]).get("properties", {})
     assert list(gf_props) == ["source", "page", "max_frames"]
     assert gf_props["page"]["default"] == 1
@@ -124,7 +124,7 @@ def test_tools_list_exact_seven_and_sd_c1_schema(isolated_settings) -> None:
 
 
 def test_stdio_subprocess_jsonrpc_zero_stray_stdout(tmp_path: Path) -> None:
-    """TC-1 & NFR-1: Real stdio JSON-RPC handshake emits zero stray non-JSON bytes to stdout."""
+    """Real stdio JSON-RPC handshake emits zero stray non-JSON bytes to stdout."""
     env = {
         "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
         "HOME": str(tmp_path),
@@ -209,7 +209,7 @@ def test_stdio_subprocess_jsonrpc_zero_stray_stdout(tmp_path: Path) -> None:
 def test_health_non_obsidian_missing_binaries_and_egress(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """TC-2 & A-1: Missing binaries report 'missing' cleanly; health works with zero .obsidian/."""
+    """Missing binaries report 'missing' cleanly; health works with zero .obsidian/."""
     monkeypatch.setenv("PATH", "")
     for name in _CLEAR_ENV_VARS:
         monkeypatch.delenv(name, raising=False)
@@ -260,7 +260,7 @@ def test_health_non_obsidian_missing_binaries_and_egress(
 def test_wired_tools_fail_closed_on_missing_or_empty_inputs(
     isolated_settings, tool_name: str, args: dict, expected_code: str
 ) -> None:
-    """All 4 SL-3 tools are live (no NOT_READY stubs) and raise semantic REEL_NOTES_ERROR codes."""
+    """All 4 transcription/output tools are live (no NOT_READY stubs) and raise semantic REEL_NOTES_ERROR codes."""
     server = create_server(isolated_settings)
     with pytest.raises(ToolError, match=f"REEL_NOTES_ERROR {expected_code}"):
         asyncio.run(server.call_tool(tool_name, args))
@@ -314,7 +314,7 @@ def test_symlink_log_file_rejected_without_crashing_startup(isolated_settings, t
 def test_scrubbing_formatter_query_params_secrets_and_0600_log(
     isolated_settings, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """TC-8 & G3-D4-L-1: Scrub secrets and arbitrary URL query tokens on stderr & 0600 log file."""
+    """Scrub secrets and arbitrary URL query tokens on stderr & 0600 log file."""
     register_active_secret("my-runtime-groq-secret-value")
     try:
         startup(isolated_settings)
@@ -360,7 +360,7 @@ def test_scrubbing_formatter_query_params_secrets_and_0600_log(
 
 
 def test_startup_sweeps_expired_and_capped_media_meta(isolated_settings) -> None:
-    """G2-D1-L-1: startup() prunes expired media-meta/ files (>7d) and caps count at 200."""
+    """startup() prunes expired media-meta/ files (>7d) and caps count at 200."""
     meta_dir = isolated_settings.media_meta_dir
     meta_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
 

@@ -1,4 +1,4 @@
-"""SL-2 download_media SSRF, CONNECT proxy, XXE, bounds, cookie, DRM, and sidecar tests."""
+"""download_media SSRF, CONNECT proxy, XXE, bounds, cookie, DRM, and sidecar tests."""
 
 from __future__ import annotations
 
@@ -109,7 +109,7 @@ class _FakeHTTPResponse:
     ],
 )
 def test_ssrf_blocks_non_public_ips_and_bad_schemes(dl_settings, bad_ip: str) -> None:
-    """TC-10: Block private, loopback, link-local, CGNAT, ULA, IPv4-mapped IPv6, and bad schemes."""
+    """Block private, loopback, link-local, CGNAT, ULA, IPv4-mapped IPv6, and bad schemes."""
     assert is_public_ip(bad_ip) is False
     with pytest.raises(DownloadError, match="SSRF_BLOCKED"):
         resolve_and_pin_host(bad_ip, 443)
@@ -124,7 +124,7 @@ def test_ssrf_blocks_non_public_ips_and_bad_schemes(dl_settings, bad_ip: str) ->
 
 
 def test_redirect_handler_blocks_ssrf_hop_and_excess_hops() -> None:
-    """TC-10 / D3-L-1: Redirect to 127.0.0.1 or http:// or >5 hops fails closed with SSRF_BLOCKED."""
+    """Redirect to 127.0.0.1 or http:// or >5 hops fails closed with SSRF_BLOCKED."""
     handler = _SSRFSafeRedirectHandler(resolver=_public_resolver)
     req = urllib.request.Request("https://example.com/start")
 
@@ -141,14 +141,14 @@ def test_redirect_handler_blocks_ssrf_hop_and_excess_hops() -> None:
 
 
 def test_validating_connect_proxy_auth_and_ssrf_rebind_blocking() -> None:
-    """TC-10 & G3-D3-L-1: Require random Proxy-Authorization (407) and block DNS-rebound private IP (403)."""
+    """Require random Proxy-Authorization (407) and block DNS-rebound private IP (403)."""
     def rebind_resolver(host: str, port: int, **kwargs):
         if host == "rebind.example":
             return [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("169.254.169.254", port))]
         return _public_resolver(host, port)
 
     with _ValidatingConnectProxy(resolver=rebind_resolver) as proxy:
-        # 1. Missing Proxy-Authorization -> 407 (G3-D3-L-1)
+        # 1. Missing Proxy-Authorization -> 407
         with socket.create_connection(("127.0.0.1", proxy.port), timeout=5) as sock:
             sock.sendall(b"CONNECT rebind.example:443 HTTP/1.1\r\nHost: rebind.example:443\r\n\r\n")
             resp = sock.recv(4096)
@@ -167,7 +167,7 @@ def test_validating_connect_proxy_auth_and_ssrf_rebind_blocking() -> None:
 
 
 def test_rss_xxe_rejected_and_rss_enclosure_and_direct_media_succeed(dl_settings) -> None:
-    """TC-5 & TC-10: defusedxml blocks XXE bombs; valid RSS <enclosure> & direct MP3 write 0600 sidecars."""
+    """defusedxml blocks XXE bombs; valid RSS <enclosure> & direct MP3 write 0600 sidecars."""
     xxe_payload = (
         b'<?xml version="1.0"?>'
         b'<!DOCTYPE rss [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>'
@@ -220,7 +220,7 @@ def test_rss_xxe_rejected_and_rss_enclosure_and_direct_media_succeed(dl_settings
 def test_yt_dlp_download_flags_drm_timeout_bounds_and_sidecar_metadata_flags(
     monkeypatch: pytest.MonkeyPatch, dl_settings
 ) -> None:
-    """TC-4, TC-5, TC-11, TC-13, TC-14, G2-D2-L-1, G2-D3-L-1: Full yt-dlp guardrails + sidecar flags."""
+    """Full yt-dlp guardrails + sidecar metadata flags."""
     captured_cmds: list[list[str]] = []
 
     def fake_ok_ytdlp(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
@@ -352,7 +352,7 @@ def test_yt_dlp_audio_mode_enforces_https_format_and_omits_proto(
 
 
 def test_direct_stream_overflow_and_cookie_isolation(dl_settings, tmp_path: Path) -> None:
-    """TC-11 & TC-13: Streaming overflow deletes temp partial file; symlink COOKIES_FILE fails closed."""
+    """Streaming overflow deletes temp partial file; symlink COOKIES_FILE fails closed."""
     s_small = replace(dl_settings, max_filesize_mb=1)
     big_mp3 = _MP3_MAGIC + (b"\x00" * (1_100_000))
     with pytest.raises(DownloadError, match="FILE_TOO_LARGE"):
@@ -385,7 +385,7 @@ def test_direct_stream_overflow_and_cookie_isolation(dl_settings, tmp_path: Path
 def test_video_normalisation_and_mcp_download_media_tool(
     monkeypatch: pytest.MonkeyPatch, dl_settings, tmp_path: Path
 ) -> None:
-    """SL2-CR-3: Normalise .webm / non-H.264 downloads to .mp4; MCP download_media maps errors safely."""
+    """Normalise .webm / non-H.264 downloads to .mp4; MCP download_media maps errors safely."""
     import asyncio
     from mcp.server.mcpserver.exceptions import ToolError
 

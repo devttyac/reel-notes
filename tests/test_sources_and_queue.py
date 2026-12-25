@@ -1,4 +1,4 @@
-"""SL-2 source classification, OQ-8=A1 containment, sidecar, and queue lock tests (TC-4, TC-12)."""
+"""Source classification, clips-dir containment, sidecar, and queue lock tests."""
 
 from __future__ import annotations
 
@@ -59,8 +59,8 @@ def test_classify_youtube_queue_and_non_youtube_urls(settings_factory) -> None:
         classify("https://vimeo.com/123456", s)
 
 
-def test_oq8_a1_clips_containment_and_macos_tmp_canonicalisation(settings_factory, tmp_path: Path) -> None:
-    """TC-12 & G2-D3-L-1 & G3-D3-I-1: Default clips_dir denies external; opt-in allows real regular file."""
+def test_clips_containment_and_macos_tmp_canonicalisation(settings_factory, tmp_path: Path) -> None:
+    """Default clips_dir denies external; opt-in allows real regular file."""
     s_default = settings_factory(allow_external_media=False)
     inside = s_default.clips_dir / "inside.mp4"
     inside.write_bytes(_MP4_MAGIC)
@@ -71,7 +71,7 @@ def test_oq8_a1_clips_containment_and_macos_tmp_canonicalisation(settings_factor
     outside.write_bytes(_MP3_MAGIC)
     with pytest.raises(SourceError, match="REEL_NOTES_ERROR OUTSIDE_CLIPS") as exc_info:
         classify(str(outside), s_default)
-    # Basename-only redaction in OUTSIDE_CLIPS errors (G2-D6-L-1 / D3-L-3)
+    # Basename-only redaction in OUTSIDE_CLIPS errors
     assert str(tmp_path) not in str(exc_info.value)
 
     # With allow_external_media=True, canonical real path passes
@@ -79,7 +79,7 @@ def test_oq8_a1_clips_containment_and_macos_tmp_canonicalisation(settings_factor
     ext_src = classify(str(outside), s_ext)
     assert ext_src.kind == "file" and ext_src.is_video is False and ext_src.external_media is True
 
-    # G3-D3-I-1: on macOS literal /tmp/... resolves through /tmp -> private/tmp symlink and fails SYMLINK
+    # On macOS literal /tmp/... resolves through /tmp -> private/tmp symlink and fails SYMLINK
     if Path("/tmp").is_symlink() and not str(s_ext.clips_dir).startswith("/tmp"):
         real_tmp_probe = Path("/private/tmp") / f"rn_test_{os.getpid()}.mp3"
         real_tmp_probe.write_bytes(_MP3_MAGIC)
@@ -93,7 +93,7 @@ def test_oq8_a1_clips_containment_and_macos_tmp_canonicalisation(settings_factor
 
 
 def test_symlink_and_spoofed_magic_bytes_rejected(settings_factory, tmp_path: Path) -> None:
-    """TC-12: Symlinks inside/to clips_dir and spoofed text/HTML files with .mp4 ext fail closed."""
+    """Symlinks inside/to clips_dir and spoofed text/HTML files with .mp4 ext fail closed."""
     s = settings_factory()
     real_target = tmp_path / "target.mp4"
     real_target.write_bytes(_MP4_MAGIC)
@@ -110,7 +110,7 @@ def test_symlink_and_spoofed_magic_bytes_rejected(settings_factory, tmp_path: Pa
 
 
 def test_read_verified_sidecar_matching_and_degradation(settings_factory) -> None:
-    """TC-4 & G2-D2-L-1 & R13: Verify sidecar stat match, PI metadata flags, and R13 degradation."""
+    """Verify sidecar stat match, PI metadata flags, and R13 degradation."""
     s = settings_factory()
     media = s.clips_dir / "clip.mp4"
     media.write_bytes(_MP4_MAGIC)
@@ -157,7 +157,7 @@ def test_read_verified_sidecar_matching_and_degradation(settings_factory) -> Non
 
 
 def test_queue_state_optional_and_concurrent_lock(settings_factory, tmp_path: Path) -> None:
-    """TC-4 & FU-2: Unconfigured mode returns configured=False; 8 concurrent writers preserve validity."""
+    """Unconfigured mode returns configured=False; 8 concurrent writers preserve validity."""
     assert queue_state.state_file_status(None) == "unconfigured"
     assert queue_state.read_pending_entries_with_counts(None) == {
         "configured": False,

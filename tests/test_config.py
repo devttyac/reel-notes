@@ -1,4 +1,4 @@
-"""SL-0 configuration, numeric safety ceiling, and PEP 621 dependency tests (TC-2, TC-9, TC-11)."""
+"""Configuration, numeric safety ceiling, and PEP 621 dependency tests."""
 
 from __future__ import annotations
 
@@ -86,7 +86,7 @@ def isolated_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict[str, s
 def test_xdg_defaults_without_obsidian_or_vault_root(
     isolated_env: dict[str, str], tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """TC-2: Resolve portable XDG defaults with 0700 dirs and zero .obsidian/VAULT_ROOT checks."""
+    """Resolve portable XDG defaults with 0700 dirs and zero .obsidian/VAULT_ROOT checks."""
     settings = load_settings(argv=[], env=isolated_env)
 
     assert settings.output_dir == (tmp_path / "xdg_data" / "reel-notes" / "notes").resolve()
@@ -116,7 +116,7 @@ def test_xdg_defaults_without_obsidian_or_vault_root(
 def test_strict_four_tier_precedence_and_sumtube_warning(
     isolated_env: dict[str, str], tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """TC-2: CLI > REEL_NOTES_* > SUMTUBE_* > XDG with stderr warning when alias active."""
+    """CLI > REEL_NOTES_* > SUMTUBE_* > XDG with stderr warning when alias active."""
     sumtube_out = tmp_path / "from_sumtube"
     reel_out = tmp_path / "from_reel"
     cli_out = tmp_path / "from_cli"
@@ -145,7 +145,7 @@ def test_strict_four_tier_precedence_and_sumtube_warning(
 
 
 def test_whisper_local_only_env_and_invalid_backend(isolated_env: dict[str, str]) -> None:
-    """G2-D5-L-1 & LOGIC-1: REEL_NOTES_WHISPER_LOCAL_ONLY toggles flag; bad backend fails CONFIG."""
+    """REEL_NOTES_WHISPER_LOCAL_ONLY toggles flag; bad backend fails CONFIG."""
     env = {**isolated_env, "REEL_NOTES_WHISPER_LOCAL_ONLY": "1", "REEL_NOTES_WHISPER_BACKEND": "groq"}
     settings = load_settings(argv=[], env=env)
     assert settings.whisper_local_only is True
@@ -171,7 +171,7 @@ def test_whisper_local_only_env_and_invalid_backend(isolated_env: dict[str, str]
 def test_numeric_ceilings_fail_closed(
     isolated_env: dict[str, str], flag: str, value: str
 ) -> None:
-    """TC-11: Out-of-ceiling numeric overrides fail closed with REEL_NOTES_ERROR CONFIG."""
+    """Out-of-ceiling numeric overrides fail closed with REEL_NOTES_ERROR CONFIG."""
     with pytest.raises(ConfigError, match="REEL_NOTES_ERROR CONFIG"):
         load_settings(argv=[flag, value], env=isolated_env)
 
@@ -241,7 +241,7 @@ def test_empty_or_whitespace_cli_args_fail_closed_without_touching_cwd(
 
 
 def test_pyproject_core_dependencies_audit() -> None:
-    """TC-9: pyproject.toml declares only the 4 core deps plus [local-whisper] and no dead SDK pins."""
+    """pyproject.toml declares only the 4 core deps plus [local-whisper] and no dead SDK pins."""
     repo_root = Path(__file__).resolve().parents[1]
     data = tomllib.loads((repo_root / "pyproject.toml").read_text(encoding="utf-8"))
 

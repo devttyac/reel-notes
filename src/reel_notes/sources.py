@@ -1,4 +1,4 @@
-"""Source classification, OQ-8=A1 containment, magic-byte validation, and sidecar reader."""
+"""Source classification, clips-dir containment, magic-byte validation, and sidecar reader."""
 
 from __future__ import annotations
 
@@ -132,8 +132,8 @@ def _walk_components_no_symlink(
     """Check existing components via os.lstat; never follow symlinks below root_anchor.
 
     When root_anchor is None (--allow-external-media), EVERY segment from '/' is checked,
-    so literal '/tmp/...' fails closed as SYMLINK on macOS while canonical '/private/tmp/...' passes
-    (G3-D3-I-1). When root_anchor is provided (e.g. canonicalised clips_dir for G2-D3-L-1), only
+    so literal '/tmp/...' fails closed as SYMLINK on macOS while canonical '/private/tmp/...' passes.
+    When root_anchor is provided (e.g. canonicalised clips_dir), only
     the user-supplied components under root_anchor are walked.
     """
     if ".." in candidate.parts:
@@ -174,7 +174,7 @@ def _is_under_root(candidate: Path, root: Path) -> bool:
 
 
 def classify(source: str, settings: Settings) -> Source:
-    """Classify and validate a YouTube URL, local media file (OQ-8=A1), or queue:<id>."""
+    """Classify and validate a YouTube URL, local media file, or queue:<id>."""
     if not isinstance(source, str) or not source.strip():
         raise SourceError("INPUT_REJECTED", "Source must be a non-empty string.")
     raw = source.strip()
@@ -209,7 +209,7 @@ def classify(source: str, settings: Settings) -> Source:
     if "://" in raw:
         raise SourceError("INPUT_REJECTED", "Unsupported URI scheme; supply an HTTPS URL or local file path.")
 
-    # Local media file (OQ-8 = A1)
+    # Local media file
     if not os.path.isabs(raw):
         raise SourceError("INPUT_REJECTED", "Local media path must be an absolute path.")
 
@@ -227,7 +227,7 @@ def classify(source: str, settings: Settings) -> Source:
     elif in_real_clips:
         _walk_components_no_symlink(candidate, root_anchor=real_clips, basename_label=basename)
     else:
-        # Outside clips_dir: OQ-8=A1 default denies unless --allow-external-media
+        # Outside clips_dir: default denies unless --allow-external-media
         if not settings.allow_external_media:
             raise SourceError(
                 "OUTSIDE_CLIPS",

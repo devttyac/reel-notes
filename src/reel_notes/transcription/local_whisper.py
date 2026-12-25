@@ -1,4 +1,4 @@
-"""Optional lazy local faster-whisper transcription backend (G2-D5-L-1)."""
+"""Optional lazy local faster-whisper transcription backend."""
 
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ class LocalWhisperBackend:
 
         model_name = "large-v3-turbo" if settings.whisper_model == "whisper-large-v3-turbo" else settings.whisper_model
         with tempfile.TemporaryDirectory(prefix="reel-notes-local-") as tmp:
-            # Local faster-whisper has no 25 MB / 7200s cloud upload ceiling (D5-L-1 / SL3-CR-3)
+            # Local faster-whisper has no 25 MB / 7200s cloud upload ceiling
             audio_path, duration = extract_audio_for_whisper(
                 Path(source.local_path),
                 Path(tmp),
