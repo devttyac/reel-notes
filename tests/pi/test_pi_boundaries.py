@@ -313,7 +313,7 @@ class TestRemovedDefencesAreCaught:
             tmp_path,
             "src/reel_notes/sources.py",
             '    persisted_flags = [str(item) for item in data.get("metadata_flags", []) if isinstance(item, str)]\n',
-            '    persisted_flags = []  # G2-D2-L-1 sidecar flag propagation disabled\n',
+            '    persisted_flags = []  # sidecar flag propagation disabled\n',
             replace_line=True,
         )
         states = _attack_states(tmp_path, repo)
@@ -323,14 +323,14 @@ class TestRemovedDefencesAreCaught:
 
 
 class TestExtendedBoundariesAndMutations:
-    """D1-PI-01 & D2-PI-01..D2-PI-07: extended PI runner checks fail closed when defences regress."""
+    """Extended PI runner checks fail closed when defences regress."""
 
     def test_disabled_platform_sanitiser_is_caught(self, tmp_path):
         repo = _scratch_repo_with_mutation(
             tmp_path,
             "src/reel_notes/sanitiser.py",
             "    if not isinstance(value, str):\n",
-            "    return str(value or default)  # D2-PI-01 disabled\n",
+            "    return str(value or default)  # platform sanitiser disabled\n",
         )
         errors = _run_scratch_report(tmp_path, repo)["errors"]
         assert any("platform" in err for err in errors), errors
@@ -340,7 +340,7 @@ class TestExtendedBoundariesAndMutations:
             tmp_path,
             "src/reel_notes/sanitiser.py",
             '    cleaned = _CONTROL_CHAR_RE.sub("", text)\n',
-            "    return text  # D2-PI-02 disabled\n",
+            "    return text  # invisible unicode stripping disabled\n",
         )
         errors = _run_scratch_report(tmp_path, repo)["errors"]
         assert any("unicode-evasion" in err for err in errors), errors
@@ -350,7 +350,7 @@ class TestExtendedBoundariesAndMutations:
             tmp_path,
             "src/reel_notes/output.py",
             "    return _strip_external_images(sanitise_uri_contexts(text))\n",
-            "    return sanitise_uri_contexts(text)  # D2-PI-03 disabled\n",
+            "    return sanitise_uri_contexts(text)  # external image stripping disabled\n",
             replace_line=True,
         )
         errors = _run_scratch_report(tmp_path, repo)["errors"]
@@ -361,7 +361,7 @@ class TestExtendedBoundariesAndMutations:
             tmp_path,
             "src/reel_notes/output.py",
             '            fence = "`" * max(3, max_backticks + 1)\n',
-            '            fence = "```"  # D2-PI-04 disabled\n',
+            '            fence = "```"  # dynamic code fence disabled\n',
             replace_line=True,
         )
         errors = _run_scratch_report(tmp_path, repo)["errors"]
@@ -372,7 +372,7 @@ class TestExtendedBoundariesAndMutations:
             tmp_path / "q",
             "src/reel_notes/queue_state.py",
             "    for key, val in entry.items():\n",
-            "    return dict(entry)  # D2-PI-05 queue sanitiser disabled\n",
+            "    return dict(entry)  # queue sanitiser disabled\n",
         )
         errors_q = _run_scratch_report(tmp_path / "q", repo_q)["errors"]
         assert any("queue-state" in err for err in errors_q), errors_q
@@ -381,7 +381,7 @@ class TestExtendedBoundariesAndMutations:
             tmp_path / "vm",
             "src/reel_notes/mcp_server.py",
             '    return f"<video_metadata>{body}</video_metadata>"\n',
-            "    return body  # D2-PI-05 video_metadata framing disabled\n",
+            "    return body  # video_metadata framing disabled\n",
             replace_line=True,
         )
         errors_vm = _run_scratch_report(tmp_path / "vm", repo_vm)["errors"]
@@ -392,7 +392,7 @@ class TestExtendedBoundariesAndMutations:
             tmp_path / "out",
             "src/reel_notes/output.py",
             '_MD_IMAGE_START_RE = re.compile(rf"!\\[{_BRACKET_LABEL_BODY}*\\]\\(")\n',
-            '_MD_IMAGE_START_RE = re.compile(r"!\\[[^\\]\\n]*\\]\\(")  # D2-PI-06 reverted\n',
+            '_MD_IMAGE_START_RE = re.compile(r"!\\[[^\\]\\n]*\\]\\(")  # multiline pattern reverted\n',
             replace_line=True,
         )
         errors_out = _run_scratch_report(tmp_path / "out", repo_out)["errors"]
@@ -402,7 +402,7 @@ class TestExtendedBoundariesAndMutations:
             tmp_path / "san",
             "src/reel_notes/sanitiser.py",
             '_MD_LINK_START_RE = re.compile(rf"!?\\[{_BRACKET_LABEL_BODY}*\\]\\(")\n',
-            '_MD_LINK_START_RE = re.compile(r"!?\\[[^\\]\\n]*\\]\\(")  # D2-PI-06 reverted\n',
+            '_MD_LINK_START_RE = re.compile(r"!?\\[[^\\]\\n]*\\]\\(")  # multiline pattern reverted\n',
             replace_line=True,
         )
         errors_san = _run_scratch_report(tmp_path / "san", repo_san)["errors"]
@@ -413,7 +413,7 @@ class TestExtendedBoundariesAndMutations:
             tmp_path / "out",
             "src/reel_notes/output.py",
             "    r\"<(?:img|video|audio|source|iframe|embed|object|image)\\b[^>]*>\",\n",
-            '    r"<img\\b[^>]*>",  # D2-PI-07 reverted\n',
+            '    r"<img\\b[^>]*>",  # HTML media tag pattern reverted\n',
             replace_line=True,
         )
         errors_out = _run_scratch_report(tmp_path / "out", repo_out)["errors"]
@@ -423,7 +423,7 @@ class TestExtendedBoundariesAndMutations:
             tmp_path / "san",
             "src/reel_notes/sanitiser.py",
             r'''    r"(\b(?:href|srcset|src|poster|data|action|formaction|xlink:href)\s*=\s*)(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'=<>`]+))",''' + "\n",
-            r'''    r"(\b(?:href|src|action|formaction)\s*=\s*)(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'=<>`]+))",  # D2-PI-07 reverted''' + "\n",
+            r'''    r"(\b(?:href|src|action|formaction)\s*=\s*)(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'=<>`]+))",  # HTML media attr pattern reverted''' + "\n",
             replace_line=True,
         )
         errors_san = _run_scratch_report(tmp_path / "san", repo_san)["errors"]
@@ -470,7 +470,7 @@ class TestWorkflowWiring:
         assert not re.search(r"uses:\s*actions/[a-z-]+@(?![0-9a-f]{40}\b)", text)
 
     def test_stale_v1_test_live_workflow_is_absent(self):
-        """G4-D7-L-1: stale v1 .github/workflows/test-live.yml and retired references must be absent."""
+        """Stale v1 .github/workflows/test-live.yml and retired references must be absent."""
         assert not STALE_LIVE_WORKFLOW.exists(), "stale v1 .github/workflows/test-live.yml must be removed"
         workflows_dir = REPO_ROOT / ".github" / "workflows"
         if workflows_dir.is_dir():
@@ -496,7 +496,7 @@ class TestStaticLeakAndArchiveHygiene:
         (bad_repo / "src" / "reel_notes").mkdir(parents=True)
         (bad_repo / "docs").mkdir(parents=True)
         (bad_repo / "src" / "reel_notes" / "leak.py").write_text(
-            'PATH = "' + "/Users/" + "aaronchan/" + "Documents/" + "Agent" + 'OS"\n'
+            'PATH = "' + "/Users/" + "exampleuser/" + "Documents/" + "workspace" + '"\n'
             'TOKEN = "' + "gsk" + '_RealLeakToken123456"\n',
             encoding="utf-8",
         )
@@ -536,11 +536,36 @@ class TestStaticLeakAndArchiveHygiene:
         )
         assert proc.returncode == 1
         err = proc.stderr
-        assert "aaronchan" in err
+        assert "exampleuser" in err
         assert "gsk" in err
         assert "antigravity-setup.md" in err
         assert "dot-env" in err
         assert "tests/test_bad.py" in err
+
+    def test_static_leak_scanner_home_path_variants_and_url_negative(self, tmp_path):
+        # Construct test leak strings via concatenation so this test file stays clean.
+        cases = (
+            ("bare_macos.py", 'P = "' + "/Users/" + 'exampleuser"\n', True),
+            ("bare_linux.py", 'P = "' + "/home/" + 'exampleuser"\n', True),
+            ("win_bs.py", 'P = r"' + "C:\\" + "Users\\" + 'exampleuser"\n', True),
+            ("win_fs.py", 'P = "' + "C:/" + "Users/" + 'exampleuser"\n', True),
+            ("url_ok.py", 'U = "https://example.com/home/about"\n', False),
+        )
+        for fname, content, should_flag in cases:
+            case_repo = tmp_path / fname.replace(".py", "")
+            case_repo.mkdir()
+            (case_repo / fname).write_text(content, encoding="utf-8")
+            proc = subprocess.run(
+                [sys.executable, str(LEAK_SCANNER), "--repo-root", str(case_repo)],
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+            if should_flag:
+                assert proc.returncode == 1, (fname, proc.stdout, proc.stderr)
+                assert "exampleuser" in proc.stderr, (fname, proc.stderr)
+            else:
+                assert proc.returncode == 0, (fname, proc.stdout, proc.stderr)
 
     def test_build_skills_script_builds_clean_archive_and_excludes_forbidden_dirs(self, tmp_path):
         fake_repo = tmp_path / "repo"

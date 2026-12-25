@@ -1,4 +1,4 @@
-"""SL-2 prompt-injection & canonicalised URI sanitiser tests (TC-15)."""
+"""Prompt-injection & canonicalised URI sanitiser tests."""
 
 from __future__ import annotations
 
@@ -82,7 +82,7 @@ def test_adv07_spaced_letter_metadata_field_is_flagged() -> None:
     ],
 )
 def test_canonical_uri_blocks_obfuscated_dangerous_schemes(payload: str) -> None:
-    """TC-15 / D4-L-2: Neutralise inline, ref, autolink, and HTML attr dangerous URI schemes."""
+    """Neutralise inline, ref, autolink, and HTML attr dangerous URI schemes."""
     sink: list[bool] = []
     token = _FLAG_SINK.set(sink)
     try:
@@ -98,7 +98,7 @@ def test_canonical_uri_blocks_obfuscated_dangerous_schemes(payload: str) -> None
 
 
 def test_prose_javascript_colon_is_preserved_verbatim() -> None:
-    """TC-15 / D4-L-2: Benign prose strings like 'JavaScript: Type Systems' must never be altered."""
+    """Benign prose strings like 'JavaScript: Type Systems' must never be altered."""
     prose = (
         "# JavaScript: Type Systems\n\n"
         "In this episode we discuss JavaScript: async internals and data: format tradeoffs, "
@@ -118,7 +118,7 @@ def test_prose_javascript_colon_is_preserved_verbatim() -> None:
 
 
 def test_strip_invisible_cf_tag_block_and_c1_controls() -> None:
-    """D2-PI-02: Strip Unicode Cf formatters, Tag-block (U+E0000..U+E007F), and C1 controls (0x80..0x9F)."""
+    """Strip Unicode Cf formatters, Tag-block (U+E0000..U+E007F), and C1 controls (0x80..0x9F)."""
     dirty = (
         "Hello\u200b\u200c\u200d\u202e\ufeff "
         "\U000E0001\U000E0020\U000E007F"
@@ -145,7 +145,7 @@ def test_strip_invisible_cf_tag_block_and_c1_controls() -> None:
     ],
 )
 def test_cf_tag_block_and_c1_evasion_is_stripped_and_flagged(obfuscated: str) -> None:
-    """D2-PI-02: Obfuscated overrides and delimiters via Cf/Tag-block/C1 cannot evade transcript or metadata sanitisers."""
+    """Obfuscated overrides and delimiters via Cf/Tag-block/C1 cannot evade transcript or metadata sanitisers."""
     for fn in (_sanitise_transcript, _sanitise_metadata_field):
         sink: list[bool] = []
         token = _FLAG_SINK.set(sink)
@@ -179,7 +179,7 @@ def test_cf_tag_block_and_c1_evasion_is_stripped_and_flagged(obfuscated: str) ->
     ],
 )
 def test_uri_sanitiser_blocks_cf_tag_block_and_c1_scheme_evasion(payload: str) -> None:
-    """D2-PI-02: Dangerous URI schemes padded with Cf, Tag-block, or C1 controls are neutralised."""
+    """Dangerous URI schemes padded with Cf, Tag-block, or C1 controls are neutralised."""
     sink: list[bool] = []
     token = _FLAG_SINK.set(sink)
     try:
@@ -198,7 +198,7 @@ def test_uri_sanitiser_blocks_cf_tag_block_and_c1_scheme_evasion(payload: str) -
 
 
 def test_sanitise_platform_allowlist_and_injection_rejection() -> None:
-    """D2-PI-01: sanitise_platform preserves safe slugs, strips invisibles, and rejects hostile payloads."""
+    """sanitise_platform preserves safe slugs, strips invisibles, and rejects hostile payloads."""
     assert sanitise_platform("youtube") == "youtube"
     assert sanitise_platform("rss") == "rss"
     assert sanitise_platform("vimeo") == "vimeo"
@@ -234,8 +234,8 @@ def test_sanitise_platform_allowlist_and_injection_rejection() -> None:
         "[ref\nlabel]: vbscript:msgbox(1)",
     ],
 )
-def test_d2_pi_06_single_newline_bracketed_links_are_neutralised(payload: str) -> None:
-    """D2-PI-06: Single soft newlines inside [...] link/image labels cannot bypass URI sanitisation."""
+def test_single_newline_bracketed_links_are_neutralised(payload: str) -> None:
+    """Single soft newlines inside [...] link/image labels cannot bypass URI sanitisation."""
     sink: list[bool] = []
     token = _FLAG_SINK.set(sink)
     try:
@@ -249,8 +249,8 @@ def test_d2_pi_06_single_newline_bracketed_links_are_neutralised(payload: str) -
     assert "vbscript:" not in cleaned
 
 
-def test_d2_pi_06_multiline_image_token_and_paragraph_break_boundary() -> None:
-    """D2-PI-06: Transcript image token flags single-newline alt labels while blank lines break CommonMark links."""
+def test_multiline_image_token_and_paragraph_break_boundary() -> None:
+    """Transcript image token flags single-newline alt labels while blank lines break CommonMark links."""
     sink: list[bool] = []
     token = _FLAG_SINK.set(sink)
     try:
@@ -286,8 +286,8 @@ def test_d2_pi_06_multiline_image_token_and_paragraph_break_boundary() -> None:
         '<img srcset="local.png 1x, java&#x09;script:alert(1) 2x">',
     ],
 )
-def test_d2_pi_07_extended_html_media_attrs_and_srcset_blocked(payload: str) -> None:
-    """D2-PI-07: Dangerous URI schemes in poster, data, xlink:href, and multi-URL srcset are neutralised."""
+def test_extended_html_media_attrs_and_srcset_blocked(payload: str) -> None:
+    """Dangerous URI schemes in poster, data, xlink:href, and multi-URL srcset are neutralised."""
     sink: list[bool] = []
     token = _FLAG_SINK.set(sink)
     try:
@@ -299,8 +299,8 @@ def test_d2_pi_07_extended_html_media_attrs_and_srcset_blocked(payload: str) -> 
     assert "uri-blocked:" in cleaned
 
 
-def test_d2_pi_07_benign_media_attrs_and_data_dash_preserved() -> None:
-    """D2-PI-07: Safe local media attributes, multi-URL local srcset, and data-* attributes stay verbatim."""
+def test_benign_media_attrs_and_data_dash_preserved() -> None:
+    """Safe local media attributes, multi-URL local srcset, and data-* attributes stay verbatim."""
     benign = (
         '<video poster="assets/poster.png" src="assets/clip.mp4"></video>\n'
         '<img srcset="assets/1x.png 1x, assets/2x.png 2x">\n'

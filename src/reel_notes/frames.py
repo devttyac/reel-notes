@@ -181,7 +181,7 @@ def extract_frames_page(
     page: int = 1,
     max_frames: int | None = None,
 ) -> dict[str, Any]:
-    """Extract and return a bounded JPEG frame page enforcing SD-C1, 512 KB/frame, and 10 MB/page caps."""
+    """Extract and return a bounded JPEG frame page enforcing 1..100 frame, 512 KB/frame, and 10 MB/page caps."""
     if isinstance(page, bool) or not isinstance(page, int) or page < 1:
         raise FrameError("INPUT_REJECTED", f"page must be an integer >= 1 (got {page!r}).")
     if max_frames is not None and (isinstance(max_frames, bool) or not isinstance(max_frames, int)):

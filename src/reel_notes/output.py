@@ -316,7 +316,7 @@ def _build_body_sections(
         else ""
     )
 
-    # G2-D6-L-1 / SL3-CR-5: emit basename/title only for local paths (or external_media), never full host dirs
+    # Emit basename/title only for local paths (or external_media), never full host dirs
     raw_source = str(meta.get("source_url") or meta.get("title") or "")
     is_http_url = raw_source.lower().startswith(("http://", "https://"))
     if external_media or (raw_source and not is_http_url):
@@ -380,7 +380,7 @@ def render_and_save(
     )
     external_media = bool(record.get("external_media"))
 
-    # OBS-2: Fail closed with DUPLICATE before touching any note file
+    # Fail closed with DUPLICATE before touching any note file
     try:
         hist_data = history.load_history(settings.history_file)
     except history.HistoryError as exc:

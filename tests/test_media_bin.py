@@ -1,4 +1,4 @@
-"""SL-0 portable media binary discovery and subprocess wrapper tests (TC-3)."""
+"""Portable media binary discovery and subprocess wrapper tests."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ def _make_fake_exec(directory: Path, name: str) -> Path:
 def test_find_binary_resolves_custom_path_without_homebrew(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """TC-3 / F-1: Resolve yt-dlp/ffmpeg/ffprobe via shutil.which with /opt/homebrew/bin stripped."""
+    """Resolve yt-dlp/ffmpeg/ffprobe via shutil.which with /opt/homebrew/bin stripped."""
     fake_bin = tmp_path / "custom_bin"
     fake_bin.mkdir()
     for tool in ("yt-dlp", "ffmpeg", "ffprobe"):
@@ -44,7 +44,7 @@ def test_find_binary_resolves_custom_path_without_homebrew(
 
 
 def test_find_binary_missing_raises_dependency_missing(monkeypatch: pytest.MonkeyPatch) -> None:
-    """TC-3: Empty PATH raises BinaryMissingError with DEPENDENCY_MISSING and install instructions."""
+    """Empty PATH raises BinaryMissingError with DEPENDENCY_MISSING and install instructions."""
     monkeypatch.setenv("PATH", "")
     with pytest.raises(BinaryMissingError, match="REEL_NOTES_ERROR DEPENDENCY_MISSING"):
         find_binary("yt-dlp")
@@ -56,7 +56,7 @@ def test_find_binary_missing_raises_dependency_missing(monkeypatch: pytest.Monke
 def test_run_ffmpeg_and_ffprobe_enforce_whitelist_and_timeouts(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """D4-L-1 & G2-D1-L-1: Inject binary-appropriate whitelist prefixes before args with 120s/30s timeouts."""
+    """Inject binary-appropriate whitelist prefixes before args with 120s/30s timeouts."""
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     ffmpeg_exe = _make_fake_exec(fake_bin, "ffmpeg")

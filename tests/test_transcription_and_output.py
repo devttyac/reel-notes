@@ -1,4 +1,4 @@
-"""SL-3 transcription strategy, key isolation, SD-C1 frames, R13/OBS-2 output & e2e tests."""
+"""Transcription strategy, key isolation, frames caps, R13/duplicate output & e2e tests."""
 
 from __future__ import annotations
 
@@ -114,7 +114,7 @@ def _sample_summary(*, include_tags: bool = True, extra_sub: bool = False) -> di
 def test_single_shot_e2e_sidecar_upload_date_and_flagged_warning(
     monkeypatch: pytest.MonkeyPatch, sl3_settings, tmp_path: Path
 ) -> None:
-    """TC-4 & G2-D2-L-1: download_media -> get_transcript -> instructions -> get_frames -> save_note."""
+    """download_media -> get_transcript -> instructions -> get_frames -> save_note."""
     def public_dns(host: str, port: int, **kwargs):
         return [(2, 1, 6, "", ("93.184.216.34", port))]
 
@@ -228,7 +228,7 @@ def test_single_shot_e2e_sidecar_upload_date_and_flagged_warning(
 def test_transcription_four_modes_local_only_and_bounds(
     monkeypatch: pytest.MonkeyPatch, sl3_settings
 ) -> None:
-    """TC-6, G2-D1-L-1, G2-D5-L-1: 4 Whisper strategies, missing extra, model allowlist, LOCAL_ONLY, caps."""
+    """4 Whisper strategies, missing extra, model allowlist, LOCAL_ONLY, caps."""
     # 1. captions-only
     class _FakeYTA:
         def fetch(self, video_id: str):
@@ -257,7 +257,7 @@ def test_transcription_four_modes_local_only_and_bounds(
 
     monkeypatch.setattr(subprocess, "run", ok_audio_subproc)
 
-    # 2. llm-keygate & 3. groq direct with 120s timeout capture + nested /health + /v1/groq endpoint (SL3-CR-1..2)
+    # 2. llm-keygate & 3. groq direct with 120s timeout capture + nested /health + /v1/groq endpoint
     seen_timeouts: list[float] = []
     seen_urls: list[str] = []
 
@@ -298,7 +298,7 @@ def test_transcription_four_modes_local_only_and_bounds(
     )
     assert groq_res.backend == "groq" and seen_timeouts == [3.0, 120, 120]
 
-    # SL3-CR-2: HTTP 429/413/503, missing key -> KEY_MISSING, keygate URLError -> PROXY_UNREACHABLE
+    # HTTP 429/413/503, missing key -> KEY_MISSING, keygate URLError -> PROXY_UNREACHABLE
     with pytest.raises(TranscriptionError, match="REEL_NOTES_ERROR KEY_MISSING"):
         GroqDirectBackend().transcribe(clip_src, sl3_settings, env={})
 
@@ -402,7 +402,7 @@ def test_transcription_four_modes_local_only_and_bounds(
     lw_res = LocalWhisperBackend().transcribe(clip_src, s_local_only)
     assert seen_local_only == [True] and "Offline segment" in lw_res.text
 
-    # Duration > 7200s -> TOO_LARGE for Groq/keygate, allowed for local-whisper (SL3-CR-3); ffmpeg timeout -> TIMEOUT
+    # Duration > 7200s -> TOO_LARGE for Groq/keygate, allowed for local-whisper; ffmpeg timeout -> TIMEOUT
     def long_audio_subproc(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
         exe = Path(cmd[0]).name
         if exe == "ffprobe":
@@ -419,7 +419,7 @@ def test_transcription_four_modes_local_only_and_bounds(
     lw_long = LocalWhisperBackend().transcribe(clip_src, s_local_only)
     assert "Offline segment" in lw_long.text
 
-    # SL3-CR-4: get_transcript switches mode on cache mismatch (full -> compact) without stale disk mode
+    # get_transcript switches mode on cache mismatch (full -> compact) without stale disk mode
     s_cap = replace(sl3_settings, whisper_backend="captions-only")
     srv_cap = create_server(s_cap)
     r_full = _extract_dict(asyncio.run(srv_cap.call_tool("get_transcript", {"source": "https://youtu.be/dQw4w9WgXcQ", "mode": "full"})))
@@ -441,7 +441,7 @@ def test_transcription_four_modes_local_only_and_bounds(
 def test_key_loader_isolation_permissions_and_keygate_url(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """TC-8: Repo .env & billing traps ignored, os.environ untouched, symlink rejected, 0644 warns."""
+    """Repo .env & billing traps ignored, os.environ untouched, symlink rejected, 0644 warns."""
     # Decoy repo/CWD .env must never be read
     decoy_cwd = tmp_path / "repo"
     decoy_cwd.mkdir()
@@ -484,7 +484,7 @@ def test_key_loader_isolation_permissions_and_keygate_url(
 def test_output_modes_r13_external_references_symlink_and_duplicate(
     sl3_settings, tmp_path: Path
 ) -> None:
-    """TC-7, TC-12, OBS-2, G2-D6-L-1: Plain vs Obsidian, R13 year reject, external basename, MOC symlink, DUPLICATE."""
+    """Plain vs Obsidian, R13 year reject, external basename, MOC symlink, DUPLICATE."""
     ext_dir = tmp_path / "secret_parent_folder"
     ext_dir.mkdir()
     ext_mp4 = ext_dir / "lecture_clip.mp4"
@@ -513,7 +513,7 @@ def test_output_modes_r13_external_references_symlink_and_duplicate(
     with pytest.raises(Exception, match="REEL_NOTES_ERROR SCHEMA_INVALID"):
         output.render_and_save(rec, bad_summary, sl3_settings)
 
-    # Default plain Markdown: 0 frontmatter, 0 wikilinks, 0 MOC, basename-only external References (G2-D6-L-1)
+    # Default plain Markdown: 0 frontmatter, 0 wikilinks, 0 MOC, basename-only external References
     res_plain = output.render_and_save(rec, _sample_summary(), sl3_settings, with_atomics=True)
     plain_path = Path(res_plain["saved_path"])
     plain_text = plain_path.read_text(encoding="utf-8")
@@ -525,14 +525,14 @@ def test_output_modes_r13_external_references_symlink_and_duplicate(
     assert "lecture_clip.mp4" in plain_text
     assert not any("MOC" in p for p in res_plain["files_created"])
 
-    # OBS-2: Explicit DUPLICATE rejection without force=True; force=True succeeds
+    # Explicit DUPLICATE rejection without force=True; force=True succeeds
     with pytest.raises(output.OutputError, match="REEL_NOTES_ERROR DUPLICATE"):
         output.render_and_save(rec, _sample_summary(), sl3_settings)
     assert history.find_duplicate("file", "ext01", "full", history.load_history(sl3_settings.history_file)) is not None
     res_forced = output.render_and_save(rec, _sample_summary(), sl3_settings, force=True)
     assert Path(res_forced["saved_path"]).exists()
 
-    # --obsidian + symlinked MOC fails closed (TC-12)
+    # --obsidian + symlinked MOC fails closed
     s_obs = replace(sl3_settings, obsidian=True)
     rec2 = {**rec, "source_id": "file-obs02", "item_id": "obs02"}
     note_folder = s_obs.output_dir / "External Clip (Full)"
@@ -545,7 +545,7 @@ def test_output_modes_r13_external_references_symlink_and_duplicate(
 
 
 def test_dynamic_platform_labels_and_ast_dependencies(sl3_settings) -> None:
-    """TC-9: Zero stale 'YouTube'/'study/youtube'/'Video concepts index' on RSS audio; pyproject AST check."""
+    """Zero stale 'YouTube'/'study/youtube'/'Video concepts index' on RSS audio; pyproject AST check."""
     s_obs = replace(sl3_settings, obsidian=True)
     rec = {
         "source_id": "file-pod01",
@@ -604,7 +604,7 @@ def test_dynamic_platform_labels_and_ast_dependencies(sl3_settings) -> None:
 
 
 def test_output_markdown_uri_sanitisation_and_prose_preservation() -> None:
-    """TC-15 / D4-L-2: Output URI filter neutralises 6 dangerous vectors while preserving prose."""
+    """Output URI filter neutralises 6 dangerous vectors while preserving prose."""
     prose = "# JavaScript: Type Systems\n\nNormal [Doc](https://example.com) and JavaScript: promises."
     assert output._sanitise_markdown_output(prose) == prose
 
@@ -620,10 +620,10 @@ def test_output_markdown_uri_sanitisation_and_prose_preservation() -> None:
         assert "uri-blocked:" in cleaned
 
 
-def test_get_frames_sd_c1_caps_and_transcript_store_bounds(
+def test_get_frames_caps_and_transcript_store_bounds(
     monkeypatch: pytest.MonkeyPatch, sl3_settings
 ) -> None:
-    """SD-C1 & TC-17: Exact signature, 1..100 clamp, audio reject, 512KB/10MB caps, TranscriptStore 100MB/200 cap."""
+    """Exact signature, 1..100 clamp, audio reject, 512KB/10MB caps, TranscriptStore 100MB/200 cap."""
     srv = create_server(sl3_settings)
     sig = inspect.signature(srv._tool_manager._tools["get_frames"].fn) if hasattr(srv, "_tool_manager") else None
     tools_list = asyncio.run(srv.list_tools())
@@ -638,7 +638,7 @@ def test_get_frames_sd_c1_caps_and_transcript_store_bounds(
     with pytest.raises(ToolError, match="REEL_NOTES_ERROR AUDIO_NO_FRAMES"):
         asyncio.run(srv.call_tool("get_frames", {"source": str(mp3)}))
 
-    # Bool rejected in Python guard (SD-C1)
+    # Bool rejected in Python guard
     mp4 = sl3_settings.clips_dir / "vid.mp4"
     mp4.write_bytes(_MP4_MAGIC + b"\x00" * 32)
     from reel_notes import frames as frames_mod
@@ -782,7 +782,7 @@ def test_get_frames_all_frames_fail_raises_internal_with_stderr(
 def test_save_note_neutralises_external_images_and_preserves_local_assets(
     sl3_settings, obsidian_mode: bool
 ) -> None:
-    """D2-PI-03: save_note strips external http(s)/protocol-relative/HTML images while preserving local ones."""
+    """save_note strips external http(s)/protocol-relative/HTML images while preserving local ones."""
     s = replace(sl3_settings, obsidian=obsidian_mode)
     rec = {
         "source_id": f"file-img-{'obs' if obsidian_mode else 'plain'}",
@@ -846,7 +846,7 @@ def test_save_note_neutralises_external_images_and_preserves_local_assets(
 
 
 def test_save_note_dynamic_backtick_fences_prevent_breakout(sl3_settings) -> None:
-    """D2-PI-04: code_snippets fence length strictly exceeds longest backtick run in snippet body."""
+    """code_snippets fence length strictly exceeds longest backtick run in snippet body."""
     rec = {
         "source_id": "file-fence01",
         "source_kind": "file",
@@ -919,7 +919,7 @@ def test_save_note_dynamic_backtick_fences_prevent_breakout(sl3_settings) -> Non
 def test_get_transcript_video_metadata_framing_and_queue_sanitisation(
     monkeypatch: pytest.MonkeyPatch, sl3_settings, tmp_path: Path
 ) -> None:
-    """D2-PI-05 & D2-PI-01: <video_metadata> framing in get_transcript and full-field + allowlist queue sanitisation."""
+    """<video_metadata> framing in get_transcript and full-field + allowlist queue sanitisation."""
     state_file = tmp_path / "queue.json"
     s = load_settings(
         argv=[
@@ -1003,7 +1003,7 @@ def test_get_transcript_video_metadata_framing_and_queue_sanitisation(
     assert parsed_vm["platform"] == "local"
     assert "metadata_injection_flagged" in tr_res["flags"]
 
-    # D2-PI-01: instructions & output sanitise hostile platform in cached record too
+    # instructions & output sanitise hostile platform in cached record too
     inst = instructions.build_summary_instructions(
         {
             "source_id": "queue-q-1",
@@ -1019,10 +1019,10 @@ def test_get_transcript_video_metadata_framing_and_queue_sanitisation(
 
 
 @pytest.mark.parametrize("obsidian_mode", [False, True])
-def test_save_note_d2_pi_06_multiline_images_and_d2_pi_07_html_media_tags(
+def test_save_note_multiline_images_and_html_media_tags(
     sl3_settings, obsidian_mode: bool
 ) -> None:
-    """D2-PI-06 & D2-PI-07: Multiline Markdown labels and external/dangerous HTML media/vector tags are neutralised."""
+    """Multiline Markdown labels and external/dangerous HTML media/vector tags are neutralised."""
     s = replace(sl3_settings, obsidian=obsidian_mode)
     rec = {
         "source_id": f"file-r2-{'obs' if obsidian_mode else 'plain'}",

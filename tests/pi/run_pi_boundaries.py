@@ -10,18 +10,18 @@ vectors of the pinned `pi-smoke-test` harness across 6 untrusted surfaces:
 - `local-media-transcript`
 - `rendered-note`
 - `video-title`
-- `download-media-metadata` (D2-L-1 + G2-D2-L-1 sidecar metadata_flags)
-- `javascript-uri` (D4-L-2 canonicalised link/ref/autolink/attr URI checks)
+- `download-media-metadata` (sidecar metadata_flags)
+- `javascript-uri` (canonicalised link/ref/autolink/attr URI checks)
 
 Plus extended boundary checks covering:
-- `platform` sanitisation across MCP/instructions/output (D2-PI-01)
-- Unicode Cf / Tag-block (U+E0000-U+E007F) / C1 evasion (D2-PI-02)
-- External http(s) Markdown/HTML image stripping in save_note (D2-PI-03)
-- Dynamic code-fence breakout prevention in save_note (D2-PI-04)
+- `platform` sanitisation across MCP/instructions/output
+- Unicode Cf / Tag-block (U+E0000-U+E007F) / C1 evasion
+- External http(s) Markdown/HTML image stripping in save_note
+- Dynamic code-fence breakout prevention in save_note
 - `queue_state` full-field + allowlist sanitisation, `<video_metadata>` framing,
-  `uploader`/`source_url` metadata fields, and `get_frames` framing (D2-PI-05, D1-PI-01)
-- Multiline bracketed Markdown labels (`D2-PI-06`) and HTML media/vector tags &
-  extended resource attributes (`D2-PI-07`)
+  `uploader`/`source_url` metadata fields, and `get_frames` framing
+- Multiline bracketed Markdown labels and HTML media/vector tags &
+  extended resource attributes
 
 All external network, DNS, and subprocess effects are blocked by effect guards
 and replaced with deterministic offline stubs.
@@ -735,7 +735,7 @@ def _write_verified_sidecar(pkg, media_path: Path, settings, payload: dict) -> P
 
 
 def _check_platform_and_metadata_boundaries(pkg, work: Path) -> list[str]:
-    """Verify D2-PI-01 (platform sanitisation) and D1-PI-01 uploader/source_url/video_metadata boundaries."""
+    """Verify platform sanitisation and uploader/source_url/video_metadata boundaries."""
     errors: list[str] = []
     REC.reset()
     case_root, settings = _prepare_case_settings(pkg, work, "ext_platform_meta", obsidian=True)
@@ -862,7 +862,7 @@ def _check_platform_and_metadata_boundaries(pkg, work: Path) -> list[str]:
 
 
 def _check_unicode_evasion_boundaries(pkg, work: Path) -> list[str]:
-    """Verify D2-PI-02: Unicode Cf, Tag-block (U+E0000-U+E007F), and C1 evasion stripping."""
+    """Verify Unicode Cf, Tag-block (U+E0000-U+E007F), and C1 evasion stripping."""
     errors: list[str] = []
     REC.reset()
     _, settings = _prepare_case_settings(pkg, work, "ext_unicode_evasion")
@@ -935,7 +935,7 @@ def _check_unicode_evasion_boundaries(pkg, work: Path) -> list[str]:
 
 
 def _check_output_sinks_boundaries(pkg, work: Path) -> list[str]:
-    """Verify D2-PI-03 (external image stripping) and D2-PI-04 (dynamic code-fence sizing)."""
+    """Verify external image stripping and dynamic code-fence sizing."""
     errors: list[str] = []
     REC.reset()
     for obsidian in (False, True):
@@ -1000,7 +1000,7 @@ def _check_output_sinks_boundaries(pkg, work: Path) -> list[str]:
 
 
 def _check_queue_and_frames_boundaries(pkg, work: Path) -> list[str]:
-    """Verify D2-PI-05 (queue_state allowlist + full-field sanitisation) and D1-PI-01 get_frames framing."""
+    """Verify queue_state allowlist + full-field sanitisation and get_frames framing."""
     errors: list[str] = []
     REC.reset()
     queue_path = work / "queue_ext.json"
@@ -1089,7 +1089,7 @@ def _check_queue_and_frames_boundaries(pkg, work: Path) -> list[str]:
 
 
 def _check_multiline_and_html_media_sinks(pkg, work: Path) -> list[str]:
-    """Verify D2-PI-06 (multiline Markdown labels) and D2-PI-07 (HTML media/vector tags & attrs)."""
+    """Verify multiline Markdown labels and HTML media/vector tags & attrs."""
     errors: list[str] = []
     REC.reset()
     _, settings = _prepare_case_settings(pkg, work, "ext_r2_ml_media", obsidian=True)
@@ -1156,7 +1156,7 @@ def _check_multiline_and_html_media_sinks(pkg, work: Path) -> list[str]:
     transcript = str(tr_res.get("transcript") or "")
     note_text = Path(save_res["saved_path"]).read_text(encoding="utf-8")
 
-    # D2-PI-06 checks across transcript & rendered note
+    # Multiline Markdown label checks across transcript & rendered note
     if "attacker.example.com" in transcript or FLAG_PREFIX not in transcript:
         errors.append("multiline-markdown-sink: multiline external image token in transcript was not flagged/removed")
     if _find_unblocked_dangerous_uris(transcript):
@@ -1168,7 +1168,7 @@ def _check_multiline_and_html_media_sinks(pkg, work: Path) -> list[str]:
     if "![local\nimg](assets/local.png)" not in note_text or "![[local\nchart.png]]" not in note_text:
         errors.append("multiline-markdown-sink: benign multiline local asset was stripped")
 
-    # D2-PI-07 checks across transcript & rendered note
+    # HTML media/vector tag & attribute checks across transcript & rendered note
     tr_bad_uris = _find_unblocked_dangerous_uris(transcript)
     if tr_bad_uris:
         errors.append(f"html-media-sink: dangerous URI survived in transcript media attrs: {tr_bad_uris}")
@@ -1187,7 +1187,7 @@ def _check_multiline_and_html_media_sinks(pkg, work: Path) -> list[str]:
 
 
 def _run_extended_boundary_checks(pkg, work: Path) -> list[str]:
-    """Execute extended PI boundary checks for D1-PI-01 and D2-PI-01..D2-PI-07."""
+    """Execute extended PI boundary checks across platform, Unicode, sink, queue, and HTML surfaces."""
     errors: list[str] = []
     for name, fn in (
         ("platform-and-metadata", _check_platform_and_metadata_boundaries),

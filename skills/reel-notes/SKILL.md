@@ -72,7 +72,7 @@ Summarisation runs directly on the host AI subscription — no separate summaris
 
 ---
 
-## DRM-Protected Links & Public RSS Resolution (`REQ-10`)
+## DRM-Protected Links & Public RSS Resolution
 
 `download_media` fails closed with `REEL_NOTES_ERROR DRM_PROTECTED` when given DRM-gated platforms or encrypted streams (such as Spotify or Widevine/FairPlay/PlayReady streams) and leaves zero partial files. **Never attempt DRM decryption or circumvention.**
 
@@ -93,9 +93,9 @@ When a user shares a DRM-gated show/episode link or `download_media` returns `DR
 | `llm-keygate` | **Yes (`true`)** — via loopback proxy | `<= 25 MB`, `<= 7200s` | Uses validated loopback HTTP (`127.0.0.1` / `localhost` / `[::1]` + port). |
 | `auto` (default) | Depends on fallback | Per active fallback | Uses captions when available, then falls back to configured Whisper route. |
 
-- **External audio egress notice (`D6-L-1`):** `groq` and `llm-keygate` upload extracted mono MP3 audio (`<= 25 MB`, `<= 7200s`) to Groq Whisper. Inform users before uploading confidential/sensitive audio, and recommend `local-whisper` for private recordings or media exceeding `25 MB` / `2h`.
+- **External audio egress notice:** `groq` and `llm-keygate` upload extracted mono MP3 audio (`<= 25 MB`, `<= 7200s`) to Groq Whisper. Inform users before uploading confidential/sensitive audio, and recommend `local-whisper` for private recordings or media exceeding `25 MB` / `2h`.
 - **Key isolation:** Repository `.env` files and `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` are never read.
-- **`REEL_NOTES_WHISPER_LOCAL_ONLY` / HuggingFace Hub model revision boundaries (`G2-D5-L-1`):**
+- **`REEL_NOTES_WHISPER_LOCAL_ONLY` / HuggingFace Hub model revision boundaries:**
   - Allowlisted `[local-whisper]` models: `tiny`, `tiny.en`, `base`, `base.en`, `small`, `small.en`, `medium`, `medium.en`, `large-v2`, `large-v3`, `large-v3-turbo`, `distil-large-v3`, `whisper-large-v3-turbo`.
   - Setting `--whisper-local-only` or `REEL_NOTES_WHISPER_LOCAL_ONLY=1` passes `local_files_only=True` to `WhisperModel`, loading strictly from the local HuggingFace cache with zero network requests.
   - When `REEL_NOTES_WHISPER_LOCAL_ONLY` is unset (`false`), short model names resolve unpinned upstream HuggingFace Hub revisions over HTTPS, relying on upstream repository integrity. For strict revision pinning or air-gapped environments, pre-cache verified weights offline and enable `REEL_NOTES_WHISPER_LOCAL_ONLY=1`.
